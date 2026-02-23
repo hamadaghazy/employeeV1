@@ -1,0 +1,4680 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <title>نظام متابعة الموظفين - أذونات العمل / الجواز / الرخصة (V7 UX + Filters)</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #0f1720;
+      --panel2: #121f2b;
+      --text: #e8eef7;
+      --muted: #a8b3c3;
+      --border: rgba(255,255,255,.08);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --info: #38bdf8;
+      --focus: rgba(56,189,248,.35);
+      --radius: 14px;
+      --radius2: 10px;
+      --gap: 12px;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", "Cairo", "Tajawal", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; overflow-x: hidden; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: radial-gradient(1000px 800px at 10% -20%, rgba(56,189,248,.20), transparent),
+                  radial-gradient(900px 700px at 110% 0%, rgba(34,197,94,.15), transparent),
+                  var(--bg);
+      color: var(--text);
+    }
+    a { color: inherit; }
+    header {
+      padding-top: calc(18px + env(safe-area-inset-top));
+      padding-bottom: 10px;
+      padding-right: calc(16px + env(safe-area-inset-right));
+      padding-left: calc(16px + env(safe-area-inset-left));
+      border-bottom: 1px solid var(--border);
+      background: #0f1720; /* Fix iOS/Safari backdrop-filter issues */
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; width: 100%; }
+
+/* On touch devices (iPhone/iPad), use full width even in landscape/desktop mode */
+@media (hover: none) and (pointer: coarse) {
+  .wrap { max-width: 100%; }
+}
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--gap);
+      align-items: start;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: .2px;
+    }
+    .subtitle {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-start;
+      align-items: center;
+    }
+    button, .btn {
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 0 0 rgba(0,0,0,0);
+      transition: transform .06s ease, box-shadow .2s ease, border-color .2s ease;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    button:hover, .btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(56,189,248,.35);
+      box-shadow: 0 12px 30px rgba(0,0,0,.25);
+    }
+    button:active { transform: translateY(0px); }
+    button.primary {
+      border-color: rgba(56,189,248,.35);
+      background: linear-gradient(180deg, rgba(56,189,248,.28), rgba(56,189,248,.12));
+    }
+    button.danger {
+      border-color: rgba(239,68,68,.35);
+      background: linear-gradient(180deg, rgba(239,68,68,.22), rgba(239,68,68,.10));
+    }
+    button.ghost {
+      background: transparent;
+    }
+    .file-btn {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .file-btn input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .statusline {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 10px;
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      background: rgba(0,0,0,.18);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--info);
+      display: inline-block;
+    }
+    nav {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    nav button {
+      padding: 9px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+    }
+    nav button.active {
+      border-color: rgba(56,189,248,.45);
+      background: linear-gradient(180deg, rgba(56,189,248,.35), rgba(56,189,248,.15));
+    }
+
+    main {
+      padding-top: 14px;
+      padding-bottom: calc(40px + env(safe-area-inset-bottom));
+      padding-right: calc(16px + env(safe-area-inset-right));
+      padding-left: calc(16px + env(safe-area-inset-left));
+    }
+    .grid {
+      display: grid;
+      gap: var(--gap);
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--gap);
+    }
+    @media (max-width: 980px) {
+      .cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .topbar { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .cards { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card h3 {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .big {
+      font-size: 26px;
+      font-weight: 800;
+      margin-top: 10px;
+      letter-spacing: .4px;
+    }
+    .small {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel {
+      border: 1px solid var(--border);
+      background: rgba(15,23,32,.55);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .panel-title {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .panel-title h2 {
+      margin: 0;
+      font-size: 14px;
+      letter-spacing: .2px;
+    }
+    .muted { color: var(--muted); }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,.22);
+      color: var(--text);
+      outline: none;
+      font-size: 13px;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(56,189,248,.55);
+      box-shadow: 0 0 0 4px var(--focus);
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .form-grid-1 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (max-width: 800px) {
+      .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
+    }
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 6px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    th, td {
+      text-align: right;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 13px;
+    }
+    th {
+      background: rgba(0,0,0,.22);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    tr:hover td {
+      background: rgba(56,189,248,.07);
+    }
+    .nowrap { white-space: nowrap; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,.18);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .badge.good { border-color: rgba(34,197,94,.35); }
+    .badge.warn { border-color: rgba(245,158,11,.35); }
+    .badge.bad { border-color: rgba(239,68,68,.40); }
+    .badge .dot { background: var(--info); }
+    .badge.good .dot { background: var(--good); }
+    .badge.warn .dot { background: var(--warn); }
+    .badge.bad .dot { background: var(--bad); }
+
+    .kpi {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .kpi .badge { font-size: 11.5px; }
+
+    dialog {
+      width: min(980px, calc(100% - 24px));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 0;
+      background: linear-gradient(180deg, rgba(18,31,43,.98), rgba(15,23,32,.98));
+      color: var(--text);
+      box-shadow: 0 20px 60px rgba(0,0,0,.55);
+    }
+    dialog::backdrop {
+      background: rgba(0,0,0,.55);
+    }
+
+    /* Dialog polyfill (fallback for iOS/WebView) */
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      z-index: 998;
+    }
+    dialog.poly-open {
+      position: fixed;
+      inset: 0;
+      margin: auto;
+      display: block;
+      max-height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      overflow: auto;
+      z-index: 999;
+    }
+    body.no-scroll { overflow: hidden; }
+    .dialog-head {
+      padding: 14px 14px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dialog-head h3 {
+      margin: 0;
+      font-size: 14px;
+    }
+    .dialog-body { padding: 14px; }
+    .dialog-foot {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+    .help {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .split { grid-template-columns: 1fr; }
+    }
+    .hr {
+      height: 1px;
+      background: var(--border);
+      margin: 12px 0;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .danger-text { color: #fecaca; }
+
+    /* Print */
+    @media print {
+      header, nav, .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card, .panel { box-shadow: none; background: #fff; color: #000; border-color: #ddd; }
+      table, th, td { border-color: #ddd; }
+      th { background: #f4f4f4; color: #333; }
+      .badge { border-color: #bbb; background: #fff; color: #000; }
+      .badge .dot { display: none; }
+    }
+  
+/* =========================
+   V7 UX + Filters Improvements
+   - Sidebar navigation (desktop) + drawer (mobile)
+   - Compact header with "Add Employee" + "More" menu
+   - Mobile-first card view for employees/licences/alerts
+   - Table wrappers with clear horizontal scroll hint
+   - Better typography + empty states
+   ========================= */
+
+header { 
+  /* overwrite previous sticky header paddings; we now use header.top-header inside main-shell */
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+  position: static;
+}
+
+.app-shell{
+  display:flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.sidebar{
+  flex: 0 0 290px;
+  width: 290px;
+  max-width: 86vw;
+  background: rgba(15,23,32,.88);
+  border-left: 1px solid var(--border);
+  padding-top: calc(14px + env(safe-area-inset-top));
+  padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+  z-index: 30;
+}
+
+.side-head{
+  display:flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.side-title{
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: .2px;
+}
+
+.side-subtitle{
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.side-nav{
+  margin-top: 12px;
+  display:grid;
+  gap: 8px;
+}
+
+.side-nav button{
+  width: 100%;
+  text-align: right;
+  justify-content: flex-start;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.side-stats{
+  margin-top: 14px;
+  display:grid;
+  gap: 8px;
+}
+
+.main-shell{
+  flex: 1 1 auto;
+  min-width: 0;
+  display:flex;
+  flex-direction: column;
+}
+
+.top-header{
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  padding-top: calc(12px + env(safe-area-inset-top));
+  padding-bottom: 12px;
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+  border-bottom: 1px solid var(--border);
+  background: #0f1720;
+  display:flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.top-titles h1{
+  margin: 0;
+  font-size: 18px;
+  font-weight: 850;
+  letter-spacing: .2px;
+}
+.top-titles .subtitle{
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.top-actions{
+  display:flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.icon-btn{
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,.04);
+  color: var(--text);
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  cursor: pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size: 18px;
+}
+.icon-btn:active{ transform: translateY(0); }
+
+.dropdown{ position: relative; }
+.menu{
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  width: min(320px, 86vw);
+  background: rgba(18,31,43,.98);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.55);
+  padding: 8px;
+  display: grid;
+  gap: 8px;
+}
+.menu button, .menu .menu-item{
+  width: 100%;
+  justify-content: flex-start;
+  text-align: right;
+  border-radius: 12px;
+}
+.menu .menu-item{ 
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,.04);
+  padding: 10px 12px;
+  display:flex;
+  align-items:center;
+  gap: 10px;
+}
+.menu-sep{
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+body.sidebar-open{ overflow: hidden; }
+
+.sidebar-backdrop{
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.55);
+  z-index: 29;
+}
+
+.mobile-only{ display:none; }
+.desktop-only{ display:block; }
+
+/* Tablet / Mobile */
+@media (max-width: 980px){
+  .top-actions{ flex-wrap: wrap; justify-content: flex-start; }
+}
+@media (max-width: 900px){
+  .mobile-only{ display:inline-flex; }
+  .desktop-only{ display:none; }
+
+  .sidebar{
+    position: fixed;
+    right: 0;
+    top: 0;
+    transform: translateX(105%);
+    transition: transform .22s ease;
+    height: 100vh;
+    z-index: 60;
+  }
+  .sidebar.open{ transform: translateX(0); }
+  .side-head{ margin-bottom: 8px; }
+  .top-titles .subtitle{ display:none; }
+}
+
+/* Content spacing */
+main{
+  padding-top: 14px;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+}
+
+/* Make wrap full width on touch devices to avoid "black bars" feeling */
+@media (hover: none) and (pointer: coarse){
+  .wrap{ max-width: 100%; }
+}
+
+/* Table wrapper w/ clear hint */
+.table-wrap{
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(0,0,0,.12);
+}
+.table-wrap table{
+  border: none;
+  border-radius: 0;
+  min-width: 980px;
+}
+.scroll-hint{
+  font-size: 12px;
+  color: var(--muted);
+  margin: 6px 2px 10px;
+}
+
+/* Employee cards (mobile) */
+.card-list{
+  display: grid;
+  gap: 12px;
+}
+.emp-card{
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border-radius: var(--radius);
+  padding: 12px;
+  box-shadow: var(--shadow);
+}
+.emp-head{
+  display:flex;
+  gap: 10px;
+  align-items:flex-start;
+  justify-content: space-between;
+}
+.emp-name{
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: .2px;
+}
+.emp-sub{
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.emp-en{
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  direction:ltr;
+  text-align:left;
+}
+.emp-meta{
+  margin-top: 10px;
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 10px;
+}
+@media (max-width: 520px){
+  .emp-meta{ grid-template-columns: 1fr; }
+}
+.meta-item{
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  background: rgba(0,0,0,.14);
+}
+.meta-item .k{ font-size: 11px; color: var(--muted); }
+.meta-item .v{ margin-top: 6px; font-weight: 800; font-size: 13px; }
+.meta-item .s{ margin-top: 4px; font-size: 11px; color: var(--muted); }
+
+.emp-exp{
+  margin-top: 10px;
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 10px;
+}
+@media (max-width: 520px){
+  .emp-exp{ grid-template-columns: 1fr; }
+}
+.exp-item{
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  background: rgba(0,0,0,.14);
+}
+.exp-item .k{ font-size: 11px; color: var(--muted); }
+.exp-item .v{ margin-top: 6px; font-weight: 800; font-size: 13px; }
+.exp-item .b{ margin-top: 8px; }
+
+.emp-actions{
+  margin-top: 10px;
+  display:flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Empty states */
+.empty{
+  border: 1px dashed rgba(255,255,255,.20);
+  border-radius: var(--radius);
+  padding: 18px;
+  background: rgba(0,0,0,.14);
+  text-align: center;
+}
+.empty-icon{
+  font-size: 32px;
+  line-height: 1;
+}
+.empty-title{
+  margin-top: 10px;
+  font-weight: 900;
+  font-size: 16px;
+}
+.empty-sub{
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.empty-actions{
+  margin-top: 12px;
+  display:flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Make existing panel titles a bit stronger */
+.panel-title h2{
+  font-size: 16px;
+}
+
+/* --- Employees quick search / expiry filter --- */
+.inline { width: auto !important; }
+.w-sm { width: 110px !important; }
+.w-md { width: 180px !important; }
+
+.filter-group{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  flex-wrap:wrap;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(0,0,0,.18);
+}
+.filter-group .lbl{ font-size:12px; color: var(--muted); }
+.filter-group input.inline, .filter-group select.inline{
+  padding: 8px 10px;
+  border-radius: 999px;
+}
+.filter-group button{
+  padding: 8px 10px;
+  border-radius: 999px;
+}
+
+/* Better spacing when using "عرض شامل" */
+section.grid{ margin-bottom: 16px; }
+section[id^="tab-"]{ scroll-margin-top: 90px; }
+
+
+
+/* =========================
+   V8 (iPhone Simple UI)
+   - No sidebar / no dropdown
+   - كل الأزرار والأيقونات ظاهرة في أعلى الصفحة (Grid)
+   - الصفحة كلها "حاجة ورا حاجة" (كل الأقسام ظاهرة)
+   ========================= */
+
+.app-header{
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: #0f1720;
+  border-bottom: 1px solid var(--border);
+  padding-top: calc(12px + env(safe-area-inset-top));
+  padding-bottom: 12px;
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+}
+.app-header .wrap{ max-width: 1100px; }
+@media (hover:none) and (pointer:coarse){
+  .app-header .wrap{ max-width: 100%; }
+}
+.header-top{
+  display:flex;
+  gap: 12px;
+  align-items:flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.header-title{
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: .2px;
+  margin: 0;
+}
+.header-sub{
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.header-pills{
+  display:flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items:center;
+  justify-content: flex-start;
+}
+
+.quick-grid{
+  margin-top: 10px;
+  display:grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 820px){
+  .quick-grid{ grid-template-columns: repeat(7, minmax(0,1fr)); }
+}
+
+.quick-actions{
+  margin-top: 10px;
+}
+.quick-summary{
+  border: 1px solid var(--border);
+  background: rgba(0,0,0,.14);
+  border-radius: 14px;
+  padding: 10px 12px;
+  cursor: pointer;
+  font-weight: 900;
+  font-size: 13px;
+  color: var(--text);
+  user-select: none;
+  list-style: none;
+}
+.quick-summary::-webkit-details-marker{ display:none; }
+.quick-actions[open] .quick-summary{
+  border-color: rgba(56,189,248,.35);
+}
+.qbtn{
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,.04);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 10px 8px;
+  cursor: pointer;
+  display:flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration:none;
+  user-select:none;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 64px;
+}
+.qbtn:hover{ transform: translateY(-1px); border-color: rgba(56,189,248,.35); }
+.qbtn:active{ transform: translateY(0); }
+.qbtn .ico{ font-size: 20px; line-height: 1; }
+.qbtn .lbl{ font-size: 12px; font-weight: 800; text-align: center; line-height: 1.2; }
+.qbtn.primary{ border-color: rgba(56,189,248,.45); background: rgba(56,189,248,.16); }
+.qbtn.danger{ border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.14); }
+.qbtn.small{ min-height: 56px; padding: 9px 8px; }
+.qbtn.file-btn{ position: relative; overflow: hidden; }
+.qbtn.file-btn input[type="file"]{ position:absolute; inset:0; opacity:0; cursor:pointer; }
+
+/* اجعل الأقسام تُحاذي السكрол مع الهيدر */
+section[id^="tab-"]{ scroll-margin-top: 260px; }
+@media (min-width: 820px){
+  section[id^="tab-"]{ scroll-margin-top: 220px; }
+}
+
+/* أزرار الأدوات داخل toolbars على الموبايل */
+@media (max-width: 560px){
+  .toolbar .grow{ min-width: 100% !important; }
+}
+
+@media (max-width: 900px){
+  .mobile-only{ display:block !important; }
+  .desktop-only{ display:none !important; }
+}
+</style>
+</head>
+
+
+<body>
+<header class="app-header no-print">
+  <div class="wrap">
+    <div class="header-top">
+      <div>
+        <div class="header-title">نظام متابعة الموظفين</div>
+        <div class="header-sub">واجهة iPhone بسيطة • كل الأزرار ظاهرة • الحفظ تلقائي داخل المتصفح</div>
+      </div>
+      <div class="header-pills">
+        <span class="pill"><span class="dot" id="saveDot"></span><span id="saveStatus">جاري التحميل…</span></span>
+        <span class="pill">اليوم: <span id="todayLabel"></span></span>
+        <span class="pill">النشطين: <span id="activeCount"></span></span>
+        <span class="pill">التنبيهات: <span id="alertsCount"></span></span>
+        <span class="pill">تنبيه إذن العمل: <span id="wpDaysLabel"></span> يوم</span>
+      </div>
+    </div>
+
+    <details class="quick-actions" id="quickActions" open>
+      <summary class="quick-summary">الأزرار السريعة (إضغط للإخفاء/الإظهار)</summary>
+      <div class="quick-grid">
+      <a class="qbtn" href="#tab-dashboard" title="انتقال للملخص"><span class="ico">🏠</span><span class="lbl">الملخص</span></a>
+      <a class="qbtn" href="#tab-employees" title="انتقال لقائمة الموظفين"><span class="ico">👥</span><span class="lbl">الموظفين</span></a>
+      <a class="qbtn" href="#tab-licenses" title="انتقال للتراخيص"><span class="ico">🪪</span><span class="lbl">التراخيص</span></a>
+      <a class="qbtn" href="#tab-alerts" title="انتقال للتنبيهات"><span class="ico">🔔</span><span class="lbl">التنبيهات</span></a>
+      <a class="qbtn" href="#tab-reports" title="انتقال للتقارير"><span class="ico">📊</span><span class="lbl">التقارير</span></a>
+      <a class="qbtn" href="#tab-settings" title="انتقال للإعدادات"><span class="ico">⚙️</span><span class="lbl">الإعدادات</span></a>
+
+      <button class="qbtn primary" id="btnAddEmployee" title="إضافة موظف"><span class="ico">➕</span><span class="lbl">إضافة موظف</span></button>
+      <button class="qbtn" id="btnAddLicense" title="إضافة ترخيص"><span class="ico">➕</span><span class="lbl">إضافة ترخيص</span></button>
+
+      <button class="qbtn" id="btnQuickPresetWP45" title="فلتر إذن العمل خلال 45 يوم (في صفحة الموظفين)"><span class="ico">⚡</span><span class="lbl">إذن 45 يوم</span></button>
+
+      <button class="qbtn" id="btnExportCSV" title="تصدير CSV (الموظفين)"><span class="ico">📄</span><span class="lbl">تصدير CSV</span></button>
+      <button class="qbtn" id="btnExportJSON" title="تصدير نسخة احتياطية (JSON)"><span class="ico">⬇️</span><span class="lbl">تصدير JSON</span></button>
+
+      <label class="qbtn file-btn" title="استيراد نسخة (JSON)">
+        <span class="ico">⬆️</span><span class="lbl">استيراد JSON</span>
+        <input type="file" id="importJSON" accept="application/json"/>
+      </label>
+
+      <button class="qbtn" id="btnQuickPrintCards" title="طباعة بطاقات (صاحب العمل + العامل)"><span class="ico">🖨️</span><span class="lbl">طباعة بطاقات</span></button>
+
+      <button class="qbtn danger" id="btnReset" title="إرجاع بيانات البداية"><span class="ico">🗑️</span><span class="lbl">إرجاع البيانات</span></button>
+    </div>
+    </details>
+  </div>
+</header>
+
+<main>
+
+  <div class="wrap">
+    <!-- Dashboard -->
+    <section id="tab-dashboard" class="grid">
+      <div class="cards">
+        <div class="card">
+          <h3>إجمالي الموظفين النشطين</h3>
+          <div class="big" id="kpiActive">0</div>
+          <div class="small">يشمل فقط الموظفين غير المحذوفين.</div>
+        </div>
+        <div class="card">
+          <h3>إجمالي الرواتب (د.ك)</h3>
+          <div class="big" id="kpiSalaries">0</div>
+          <div class="small">مجموع رواتب الموظفين النشطين.</div>
+        </div>
+        <div class="card">
+          <h3>إذن العمل (قريب / منتهي)</h3>
+          <div class="big" id="kpiWorkPermit">0</div>
+          <div class="small">داخل مدة التنبيه أو منتهي.</div>
+        </div>
+        <div class="card">
+          <h3>الجواز (قريب / منتهي)</h3>
+          <div class="big" id="kpiPassport">0</div>
+          <div class="small">داخل مدة التنبيه أو منتهي.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <h2>أقرب 10 تواريخ انتهاء (للنشطين)</h2>
+          <div class="toolbar">
+            <button id="btnRefreshDashboard" class="ghost">تحديث</button>
+            <button id="btnEnableNotifications" class="ghost">تفعيل إشعارات المتصفح</button>
+          </div>
+        </div>
+        <div class="help">الإشعارات تظهر فقط عندما تكون الصفحة مفتوحة، وبموافقة المتصفح.</div>
+        <div class="hr"></div>
+        <div id="soonList"></div>
+      </div>
+    </section>
+
+    <!-- Employees -->
+    <section id="tab-employees" class="grid">
+      <div class="panel">
+        <div class="panel-title">
+          <h2>قائمة الموظفين</h2>
+          <div class="toolbar">
+            <input id="employeeSearch" type="search" class="grow" placeholder="🔎 بحث سريع بالاسم / الرقم المدني / رقم الجواز / رقم الترخيص…" style="min-width: 260px; flex:1 1 280px;"/>
+            <button id="btnClearEmployeeSearch" class="ghost">مسح البحث</button>
+
+            <div class="filter-group" title="فلتر: ينتهي خلال X يوم (يشمل المنتهي)">
+              <span class="lbl">ينتهي خلال</span>
+              <input id="empExpireDays" class="inline w-sm" type="number" min="1" step="1" value="45"/>
+              <span class="lbl">يوم</span>
+              <select id="empExpireType" class="inline w-md">
+                <option value="none">بدون فلتر</option>
+                <option value="work_permit">إذن العمل</option>
+                <option value="passport">الجواز</option>
+                <option value="residence">الإقامة/رخصة الموظف</option>
+                <option value="license">الترخيص</option>
+                <option value="any">أي منها</option>
+              </select>
+              <button id="btnApplyEmpFilter" class="ghost">تطبيق</button>
+              <button id="btnClearEmpFilter" class="ghost">إلغاء</button>
+            </div>
+
+            <button id="btnPresetWP45" class="primary">⚡ فلتر إذن العمل 45 يوم</button>
+
+            <label class="pill" style="cursor:pointer; user-select:none;">
+              <input type="checkbox" id="toggleShowInactive" style="width:auto; margin:0 0 0 8px;"/> إظهار المحذوفين
+            </label>
+            <button id="btnSortBySoon" class="ghost">ترتيب حسب الأقرب انتهاء</button>
+          </div>
+        </div>
+        <div class="hint">نصيحة: اضغط “طباعة” لإخراج صفحة لكل موظف تحتوي بيانات صاحب العمل + بيانات العامل.</div>
+        <div class="hr"></div>
+        <div id="employeesTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- Licenses -->
+    <section id="tab-licenses" class="grid">
+      <div class="panel">
+        <div class="panel-title">
+          <h2>التراخيص (الرخصة اللي عليها الموظف)</h2>
+          <div class="toolbar">
+            <button id="btnExportLicensesCSV" class="ghost">تصدير CSV (التراخيص)</button>
+          </div>
+        </div>
+        <div class="help">ضع “تاريخ انتهاء الترخيص” هنا وسيظهر في التنبيهات لكل الموظفين المرتبطين به.</div>
+        <div class="hr"></div>
+        <div id="licensesTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- Alerts -->
+    <section id="tab-alerts" class="grid">
+      <div class="panel">
+        <div class="panel-title">
+          <h2>التنبيهات</h2>
+          <div class="toolbar">
+            <select id="alertType">
+              <option value="all">الكل</option>
+              <option value="work_permit">إذن العمل</option>
+              <option value="passport">الجواز</option>
+              <option value="residence">الإقامة/رخصة الموظف</option>
+              <option value="license">الترخيص (الرخصة)</option>
+            </select>
+            <input id="alertDays" type="number" min="1" step="1" value="45" style="width: 130px;" />
+            <button id="btnGenerateAlerts" class="primary">عرض التنبيهات</button>
+            <button id="btnExportAlertsCSV" class="ghost">تصدير CSV (التنبيهات)</button>
+          </div>
+        </div>
+        <div class="help">“الأيام” هنا خاصة بالعرض فقط (يمكنك ضبط الأيام الافتراضية من الإعدادات).</div>
+        <div class="hr"></div>
+        <div id="alertsTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- Reports -->
+    <section id="tab-reports" class="grid">
+      <div class="panel">
+        <div class="panel-title">
+          <h2>التقارير</h2>
+          <div class="toolbar">
+            <button id="btnPrintFullCards" class="ghost">طباعة بطاقات (صاحب العمل + العامل)</button>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="card">
+            <h3>تقارير جاهزة</h3>
+            <div class="kpi">
+              <button id="btnReportSalaries" class="primary">الموظفين + الرواتب</button>
+              <button id="btnQuickWP45" class="ghost">إذن العمل خلال 45 يوم + الرواتب</button>
+              <button id="btnReportFull" class="ghost">كل بيانات الموظفين (كامل)</button>
+            </div>
+            <div class="small">ستظهر النتائج في جدول أسفل، ويمكنك تنزيل CSV أو طباعته.</div>
+          </div>
+
+          <div class="card">
+            <h3>تقرير مخصص (زر واحد)</h3>
+            <div class="help">اختر نوع التقرير + عدد الأيام، ثم اضغط زر “إنشاء التقرير”. مثال: الموظفين اللي إذنهم ينتهي خلال 45 يوم + رواتبهم.</div>
+            <div class="hr"></div>
+            <div class="form-grid-3">
+              <div class="field">
+                <label>نوع التقرير</label>
+                <select id="customReportType">
+                  <option value="work_permit">انتهاء إذن العمل</option>
+                  <option value="passport">انتهاء الجواز</option>
+                  <option value="residence">انتهاء الإقامة/رخصة الموظف</option>
+                  <option value="license">انتهاء الترخيص (الرخصة)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>الأيام</label>
+                <input id="customReportDays" type="number" min="1" step="1" value="45"/>
+              </div>
+              <div class="field">
+                <label>خيارات</label>
+                <label class="pill" style="cursor:pointer; user-select:none;">
+                  <input type="checkbox" id="customIncludeSalary" checked style="width:auto; margin:0 0 0 8px;"/> تضمين الراتب
+                </label>
+              </div>
+            </div>
+            <div style="margin-top:10px;">
+              <button id="btnRunCustomReport" class="primary">إنشاء التقرير</button>
+              <button id="btnDownloadReportCSV" class="ghost" disabled>تنزيل CSV</button>
+              <button id="btnPrintReport" class="ghost" disabled>طباعة</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+        <div id="reportResultWrap"></div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="tab-settings" class="grid">
+      <div class="panel">
+        <div class="panel-title">
+          <h2>الإعدادات</h2>
+          <div class="toolbar">
+            <button id="btnSaveSettings" class="primary">حفظ الإعدادات</button>
+          </div>
+        </div>
+        <div class="help">يتم الحفظ تلقائيًا، لكن هذا الزر يحدّث الحالة فورًا.</div>
+        <div class="hr"></div>
+        
+        <div class="card" style="margin-bottom: 12px;">
+          <h3>بيانات صاحب العمل</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label>اسم صاحب العمل</label>
+              <input id="setEmployerName" placeholder="اسم صاحب العمل"/>
+            </div>
+            <div class="field">
+              <label>رقم صاحب العمل (الرقم المدني)</label>
+              <input id="setEmployerCivilId" placeholder="رقم صاحب العمل"/>
+            </div>
+          </div>
+          <div class="small">هذه البيانات تظهر تلقائيًا في “طباعة بطاقات (صاحب العمل + العامل)”.</div>
+        </div>
+        <div class="hr"></div>
+<div class="form-grid-3">
+          <div class="field">
+            <label>تنبيه إذن العمل قبل (يوم)</label>
+            <input id="setAlertWP" type="number" min="1" step="1"/>
+          </div>
+          <div class="field">
+            <label>تنبيه الجواز قبل (يوم)</label>
+            <input id="setAlertPP" type="number" min="1" step="1"/>
+          </div>
+          <div class="field">
+            <label>تنبيه الترخيص قبل (يوم)</label>
+            <input id="setAlertLic" type="number" min="1" step="1"/>
+          </div>
+          <div class="field">
+            <label>تنبيه الإقامة/رخصة الموظف قبل (يوم)</label>
+            <input id="setAlertRes" type="number" min="1" step="1"/>
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div class="help">
+          <span class="danger-text">تنبيه أمان:</span> البيانات تُحفظ في متصفحك (localStorage). لو فتحت الملف على جهاز مختلف لن ترى البيانات إلا إذا استوردت نسخة JSON.
+        </div>
+      </div>
+    </section>
+  </div>
+
+</main>
+<!-- Employee Dialog -->
+
+<dialog id="employeeDialog">
+  <div class="dialog-head">
+    <h3 id="employeeDialogTitle">إضافة/تعديل موظف</h3>
+    <button class="ghost" id="btnCloseEmployeeDialog">إغلاق</button>
+  </div>
+  <div class="dialog-body">
+    <div class="split">
+      <div>
+        <div class="card" style="margin-bottom: 12px;">
+          <h3>بيانات العامل</h3>
+          <div class="hr"></div>
+          <div class="form-grid">
+            <div class="field">
+              <label>اسم العامل (عربي) *</label>
+              <input id="f_worker_name_ar" placeholder="مثال: محمد أحمد"/>
+            </div>
+            <div class="field">
+              <label>اسم العامل (English)</label>
+              <input id="f_worker_name_en" placeholder="Optional"/>
+            </div>
+            <div class="field">
+              <label>الرقم المدني *</label>
+              <input id="f_worker_civil_id" placeholder="12 رقم"/>
+            </div>
+            <div class="field">
+              <label>نوع العامل</label>
+              <select id="f_worker_type">
+                <option value="">—</option>
+                <option value="ذكر">ذكر</option>
+                <option value="انثى">انثى</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>الجنسية</label>
+              <input id="f_nationality" placeholder="الهند / مصر ..."/>
+            </div>
+            <div class="field">
+              <label>تاريخ الميلاد</label>
+              <input id="f_birth_date" type="date"/>
+            </div>
+            <div class="field">
+              <label>المهنة</label>
+              <input id="f_occupation" placeholder="المهنة"/>
+            </div>
+            <div class="field">
+              <label>رقم الصادر</label>
+              <input id="f_issue_no" placeholder="مثال: 8372451-2025-3"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>الرواتب</h3>
+          <div class="hr"></div>
+          <div class="form-grid">
+            <div class="field">
+              <label>الراتب (د.ك)</label>
+              <input id="f_salary_kd" type="number" min="0" step="0.01"/>
+            </div>
+            <div class="field">
+              <label>نوع الراتب</label>
+              <input id="f_salary_type" placeholder="شهري / يومي ..."/>
+            </div>
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label>ملاحظات</label>
+            <textarea id="f_notes" placeholder="أي ملاحظات…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="margin-bottom: 12px;">
+          <h3>تواريخ الانتهاء</h3>
+          <div class="hr"></div>
+          <div class="form-grid">
+            <div class="field">
+              <label>رقم جواز السفر</label>
+              <input id="f_passport_no"/>
+            </div>
+            <div class="field">
+              <label>تاريخ نهاية الجواز</label>
+              <input id="f_passport_expiry" type="date"/>
+            </div>
+            <div class="field">
+              <label>تاريخ بداية إذن العمل</label>
+              <input id="f_wp_start" type="date"/>
+            </div>
+            <div class="field">
+              <label>تاريخ نهاية إذن العمل</label>
+              <input id="f_wp_end" type="date"/>
+            </div>
+            <div class="field">
+              <label>مدة إذن العمل</label>
+              <input id="f_wp_duration" placeholder="سنة / سنتين / ..."/>
+            </div>
+            <div class="field">
+              <label>تاريخ انتهاء الإقامة/رخصة الموظف</label>
+              <input id="f_residence_expiry" type="date"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>بيانات صاحب العمل (الترخيص)</h3>
+          <div class="hr"></div>
+          <div class="field">
+            <label>الترخيص المرتبط بالموظف</label>
+            <select id="f_license_id"></select>
+          </div>
+          <div class="hint">يمكن تعديل بيانات الترخيص وتاريخ انتهائه من صفحة “التراخيص”.</div>
+          <div class="hr"></div>
+          <div id="licensePreview" class="help"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <div class="dialog-foot">
+    <button class="primary" id="btnSaveEmployee">حفظ</button>
+    <button class="ghost" id="btnCancelEmployee">إلغاء</button>
+    <button class="danger" id="btnDeleteEmployeeInDialog" style="margin-right:auto;">حذف الموظف</button>
+  </div>
+</dialog>
+
+<!-- License Dialog -->
+<dialog id="licenseDialog">
+  <div class="dialog-head">
+    <h3 id="licenseDialogTitle">إضافة/تعديل ترخيص</h3>
+    <button class="ghost" id="btnCloseLicenseDialog">إغلاق</button>
+  </div>
+  <div class="dialog-body">
+    <div class="card">
+      <h3>بيانات الترخيص</h3>
+      <div class="hr"></div>
+      <div class="form-grid-3">
+        <div class="field">
+          <label>رقم المدني للترخيص *</label>
+          <input id="l_license_civil_no" placeholder="مثال: 1357719"/>
+        </div>
+        <div class="field">
+          <label>اسم الترخيص</label>
+          <input id="l_license_name" placeholder="مصور فوتومي / مؤسسة ..."/>
+        </div>
+        <div class="field">
+          <label>الرقم الموحد</label>
+          <input id="l_unified_no" placeholder="563759 ..."/>
+        </div>
+        <div class="field">
+          <label>المحافظة</label>
+          <input id="l_governorate" placeholder="محافظة ..."/>
+        </div>
+        <div class="field">
+          <label>المنطقة</label>
+          <input id="l_area" placeholder="..."/>
+        </div>
+        <div class="field">
+          <label>القطعة</label>
+          <input id="l_block" placeholder="001/002..."/>
+        </div>
+        <div class="field">
+          <label>الشارع</label>
+          <input id="l_street" placeholder="..."/>
+        </div>
+        <div class="field">
+          <label>القسيمة</label>
+          <input id="l_house" placeholder="..."/>
+        </div>
+        <div class="field">
+          <label>تاريخ انتهاء الترخيص</label>
+          <input id="l_license_expiry" type="date"/>
+        </div>
+      </div>
+      <div class="field" style="margin-top: 10px;">
+        <label>ملاحظات</label>
+        <textarea id="l_notes"></textarea>
+      </div>
+    </div>
+  </div>
+  <div class="dialog-foot">
+    <button class="primary" id="btnSaveLicense">حفظ الترخيص</button>
+    <button class="ghost" id="btnCancelLicense">إلغاء</button>
+  </div>
+</dialog>
+
+<!-- Confirm Dialog -->
+<dialog id="confirmDialog">
+  <div class="dialog-head">
+    <h3 id="confirmTitle">تأكيد</h3>
+  </div>
+  <div class="dialog-body">
+    <div id="confirmMsg" class="help"></div>
+  </div>
+  <div class="dialog-foot">
+    <button class="danger" id="btnConfirmYes">نعم</button>
+    <button class="ghost" id="btnConfirmNo">إلغاء</button>
+  </div>
+</dialog>
+
+<script type="application/json" id="initial-data">{"schemaVersion": 1, "settings": {"alertDaysWorkPermit": 45, "alertDaysPassport": 45, "alertDaysLicense": 45, "defaultSalaryType": "شهري", "currency": "د.ك", "dateFormat": "YYYY-MM-DD", "showInactive": false}, "employer": {"employer_civil_id": "100027234", "employer_name": "سعد فالح عايض العجمى"}, "licenses": [{"id": "5792780", "license_civil_no": "5792780", "license_name": "مصور فوتومي", "unified_no": "563759", "governorate": "محافظة الفروانيه", "area": "غرب جليب الشيوخ", "block": "003", "street": "شارع 301", "house": "900021", "license_expiry": null, "notes": "", "created_at": "2026-02-22T11:35:53", "updated_at": "2026-02-22T11:35:53"}, {"id": "1357719", "license_civil_no": "1357719", "license_name": "مصور فوتومي", "unified_no": "295544", "governorate": "محافظة الفروانيه", "area": "الفروانيه", "block": "006", "street": "شارع 102", "house": "000101", "license_expiry": null, "notes": "", "created_at": "2026-02-22T11:35:53", "updated_at": "2026-02-22T11:35:53"}, {"id": "5822150", "license_civil_no": "5822150", "license_name": "مصور فوتومي", "unified_no": "563755", "governorate": "محافظة األحمدي", "area": "فهد األحمد", "block": "001", "street": "شارع 101", "house": "900006", "license_expiry": null, "notes": "", "created_at": "2026-02-22T11:35:53", "updated_at": "2026-02-22T11:35:53"}, {"id": "5906552", "license_civil_no": "5906552", "license_name": "مؤسسة مصور فوتومي", "unified_no": "563761", "governorate": "محافظة األحمدي", "area": "صباح االحمد(4)", "block": "006", "street": null, "house": "900008", "license_expiry": null, "notes": "", "created_at": "2026-02-22T11:35:53", "updated_at": "2026-02-22T11:35:53"}, {"id": "5926717", "license_civil_no": "5926717", "license_name": "مصور فوتومي", "unified_no": "563762", "governorate": "محافظة العاصمة", "area": "النزهه", "block": "002", "street": "شارع النزهة", "house": "900002", "license_expiry": null, "notes": "", "created_at": "2026-02-22T11:35:53", "updated_at": "2026-02-22T11:35:53"}], "employees": [{"id": "280070601652", "active": true, "worker_name_ar": "شيخ مبارك باشا شيخ بادولاله", "worker_name_en": null, "worker_civil_id": "280070601652", "worker_type": "ذكر", "birth_date": "1980-07-06", "nationality": "الهند", "passport_no": "Z4825383", "passport_expiry": "2028-05-02", "work_permit_start": "2026-01-12", "work_permit_end": "2027-01-11", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "8764535-2026-5", "salary_kd": 250.0, "salary_type": "شهري", "license_civil_no": "5792780", "source_pdf": "‎⁨16-ايصال بيانات اذن عمل لوزارة الداخلية مبارك⁩.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "294021902632", "active": true, "worker_name_ar": "محمد نحاس ثودوفاييل", "worker_name_en": null, "worker_civil_id": "294021902632", "worker_type": "ذكر", "birth_date": "1994-02-19", "nationality": "الهند", "passport_no": "Y1282870", "passport_expiry": "2034-07-14", "work_permit_start": "2025-07-21", "work_permit_end": "2026-07-20", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "7847302-2025-5", "salary_kd": 600.0, "salary_type": "شهري", "license_civil_no": "1357719", "source_pdf": "‎⁨8-ايصال بيانات اذن عمل لوزارة الداخلية محمد نحاس⁩.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "284051007701", "active": true, "worker_name_ar": "فيلمارى اجاد ساالس", "worker_name_en": null, "worker_civil_id": "284051007701", "worker_type": "انثى", "birth_date": "1984-05-10", "nationality": "الفلبين", "passport_no": "P7172368A", "passport_expiry": "2028-05-14", "work_permit_start": "2025-09-07", "work_permit_end": "2026-09-06", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "8097202-2025-5", "salary_kd": 250.0, "salary_type": "شهري", "license_civil_no": "5792780", "source_pdf": "‎⁨11-ايصال بيانات اذن عمل لوزارة الداخلية ماري⁩.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "296052803409", "active": true, "worker_name_ar": "هيداش شامسونيليدات", "worker_name_en": "nilayaduth shamsu hidash", "worker_civil_id": "296052803409", "worker_type": "ذكر", "birth_date": "1996-05-28", "nationality": "الهند", "passport_no": "U5170313", "passport_expiry": "2030-02-24", "work_permit_start": "2025-04-20", "work_permit_end": "2026-04-19", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "7399005-2025-5", "salary_kd": 140.0, "salary_type": "شهري", "license_civil_no": "1357719", "source_pdf": "17-ايصال بيانات اذن عمل لوزارة الداخلية هيداش.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "299042603044", "active": true, "worker_name_ar": "فاطمة فميضة محمد فومي", "worker_name_en": "FAWMY MOHAMED FEMEEDHA FATHIMA", "worker_civil_id": "299042603044", "worker_type": "انثى", "birth_date": "1999-04-26", "nationality": "سيريالنكا", "passport_no": "N10619399", "passport_expiry": "2033-06-02", "work_permit_start": "2025-10-28", "work_permit_end": "2026-10-27", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "8372451-2025-3", "salary_kd": 180.0, "salary_type": "شهري", "license_civil_no": "5822150", "source_pdf": "‎⁨12-ايصال بيانات اذن عمل لوزارة الداخلية فاطمة⁩.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "281080708335", "active": true, "worker_name_ar": "ريفاثي تيروكاال سانجيفا ريدي بادهامانغا", "worker_name_en": "PADHAMANGARI REDDY SANJEEVA TIRUKALA REVATHI", "worker_civil_id": "281080708335", "worker_type": "انثى", "birth_date": "1981-08-07", "nationality": "الهند", "passport_no": "R7216251", "passport_expiry": "2027-11-15", "work_permit_start": "2025-11-25", "work_permit_end": "2026-11-24", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "8515813-2025-3", "salary_kd": 140.0, "salary_type": "شهري", "license_civil_no": "5906552", "source_pdf": "15-ايصال بيانات اذن عمل لوزارة الداخلية ريفاثي.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "276112003895", "active": true, "worker_name_ar": "جام شاد شان جاروث حسن كوتي", "worker_name_en": null, "worker_civil_id": "276112003895", "worker_type": "ذكر", "birth_date": "1976-11-20", "nationality": "الهند", "passport_no": "R8277716", "passport_expiry": "2027-09-16", "work_permit_start": "2025-05-08", "work_permit_end": "2026-05-07", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "7497115-2025-1", "salary_kd": 250.0, "salary_type": "شهري", "license_civil_no": "5926717", "source_pdf": "5-ايصال بيانات اذن عمل لوزارة الداخلية جام شاد.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "255050602338", "active": true, "worker_name_ar": "جى ايه فيرجارا", "worker_name_en": null, "worker_civil_id": "255050602338", "worker_type": "انثى", "birth_date": "1955-05-06", "nationality": "الفلبين", "passport_no": "P6608411B", "passport_expiry": "2031-04-05", "work_permit_start": "2025-09-03", "work_permit_end": "2026-09-02", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "8086565-2025-3", "salary_kd": 200.0, "salary_type": "شهري", "license_civil_no": "5822150", "source_pdf": "‎⁨10-ايصال بيانات اذن عمل لوزارة الداخلية جوي⁩.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "276102202356", "active": true, "worker_name_ar": "محمد ابراهيم غازى على", "worker_name_en": null, "worker_civil_id": "276102202356", "worker_type": "ذكر", "birth_date": "1976-10-22", "nationality": "مصر", "passport_no": "A38690312", "passport_expiry": "2031-08-21", "work_permit_start": "2025-04-08", "work_permit_end": "2026-04-07", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "7341065-2025-5", "salary_kd": 600.0, "salary_type": "شهري", "license_civil_no": "1357719", "source_pdf": "3-ايصال بيانات اذن عمل لوزارة الداخلية محمد.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "285010303103", "active": true, "worker_name_ar": "عديل اختر", "worker_name_en": null, "worker_civil_id": "285010303103", "worker_type": "ذكر", "birth_date": "1985-01-03", "nationality": "باكستان", "passport_no": "AU1347953", "passport_expiry": "2035-05-18", "work_permit_start": "2025-08-18", "work_permit_end": "2026-08-17", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "7986317-2025-5", "salary_kd": 250.0, "salary_type": "شهري", "license_civil_no": "1357719", "source_pdf": "‎⁨9-ايصال بيانات اذن عمل لوزارة الداخلية عادل⁩.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "283101407443", "active": true, "worker_name_ar": "سيفا نارايانا بيديكيتي تشينايا بيديكيتي", "worker_name_en": "PIDIKITI CHINNAIAH PIDIKITI NARAYANA SIVA", "worker_civil_id": "283101407443", "worker_type": "ذكر", "birth_date": "1983-10-14", "nationality": "الهند", "passport_no": "T8772676", "passport_expiry": "2029-08-26", "work_permit_start": "2025-11-25", "work_permit_end": "2026-11-24", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "8515811-2025-1", "salary_kd": 120.0, "salary_type": "شهري", "license_civil_no": "5926717", "source_pdf": "14-ايصال بيانات اذن عمل لوزارة الداخلية سيفا.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "267052001868", "active": true, "worker_name_ar": "حميد نيليدات ابراهيم كوريلى", "worker_name_en": null, "worker_civil_id": "267052001868", "worker_type": "ذكر", "birth_date": "1967-05-20", "nationality": "الهند", "passport_no": "C6194601", "passport_expiry": "2035-04-22", "work_permit_start": "2025-04-27", "work_permit_end": "2028-04-26", "work_permit_duration": "ثالثة سنوات", "occupation": "مندوب مبيعات )متجول( - 12317", "issue_no": "7438133-2025-1", "salary_kd": 850.0, "salary_type": "شهري", "license_civil_no": "5926717", "source_pdf": "4-ايصال بيانات اذن عمل لوزارة الداخلية حميد.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "275081104532", "active": true, "worker_name_ar": "مريم بت سانين سوالمى", "worker_name_en": null, "worker_civil_id": "275081104532", "worker_type": "انثى", "birth_date": "1975-08-11", "nationality": "أندونيسيا", "passport_no": "E5376610", "passport_expiry": "2030-05-25", "work_permit_start": "2025-07-21", "work_permit_end": "2026-07-20", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "7846551-2025-5", "salary_kd": 100.0, "salary_type": "شهري", "license_civil_no": "1357719", "source_pdf": "‎⁨7-ايصال بيانات اذن عمل لوزارة الداخلية مريم⁩.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "286092500534", "active": true, "worker_name_ar": "راغب شاهر راغب ابوعامر", "worker_name_en": null, "worker_civil_id": "286092500534", "worker_type": "ذكر", "birth_date": "1986-09-25", "nationality": "األردن", "passport_no": "R009433", "passport_expiry": "2027-05-08", "work_permit_start": "2025-04-07", "work_permit_end": "2026-04-06", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "7342312-2025-3", "salary_kd": 150.0, "salary_type": "شهري", "license_civil_no": "5906552", "source_pdf": "2-ايصال بيانات اذن عمل لوزارة الداخلية راغب.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "290080702317", "active": true, "worker_name_ar": "برافين لوهار نارايان الل لوهار", "worker_name_en": "lohar lal narayan lohar praveen", "worker_civil_id": "290080702317", "worker_type": "ذكر", "birth_date": "1990-08-07", "nationality": "الهند", "passport_no": "T5333636", "passport_expiry": "2029-07-10", "work_permit_start": "2024-10-27", "work_permit_end": "2026-10-26", "work_permit_duration": "سنتين", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "6618544-2024-5", "salary_kd": 300.0, "salary_type": "شهري", "license_civil_no": "1357719", "source_pdf": "13-ايصال بيانات اذن عمل لوزارة الداخلية برافين.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}, {"id": "302071802151", "active": true, "worker_name_ar": "سفوان عبد اللطيف بالي فاالب", "worker_name_en": "valapp palli latheef abdul safwan", "worker_civil_id": "302071802151", "worker_type": "ذكر", "birth_date": "2002-07-18", "nationality": "الهند", "passport_no": "W1487539", "passport_expiry": "2032-06-22", "work_permit_start": "2025-06-02", "work_permit_end": "2026-06-01", "work_permit_duration": "سنة", "occupation": "مصور فوتوغرافي / إعالنات - 13031", "issue_no": "7624828-2025-5", "salary_kd": 120.0, "salary_type": "شهري", "license_civil_no": "1357719", "source_pdf": "6-ايصال بيانات اذن عمل لوزارة الداخلية سفوان.pdf", "notes": "", "created_at": "2026-02-22T11:33:56", "updated_at": "2026-02-22T11:33:56"}]}</script>
+
+<script>
+(() => {
+  'use strict';
+
+  // iOS/Safari safety: remove any leftover backdrop if the browser reloaded while a dialog was open.
+  try {
+    document.body.classList.remove('no-scroll');
+    document.querySelectorAll('.dialog-backdrop').forEach(el => el.remove());
+    document.querySelectorAll('dialog.poly-open').forEach(d => {
+      d.classList.remove('poly-open');
+      d.removeAttribute('open');
+    });
+  } catch (e) {}
+
+
+  const STORAGE_KEY = 'employeeTracker.v1';
+  const INITIAL_DATA = JSON.parse(document.getElementById('initial-data').textContent);
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  const els = {
+    todayLabel: $('#todayLabel'),
+    saveStatus: $('#saveStatus'),
+    saveDot: $('#saveDot'),
+    activeCount: $('#activeCount'),
+    alertsCount: $('#alertsCount'),
+    wpDaysLabel: $('#wpDaysLabel'),
+    kpiActive: $('#kpiActive'),
+    kpiSalaries: $('#kpiSalaries'),
+    kpiWorkPermit: $('#kpiWorkPermit'),
+    kpiPassport: $('#kpiPassport'),
+    soonList: $('#soonList'),
+
+    // tabs
+    navButtons: $$('nav button[data-tab]'),
+    tabs: {
+      dashboard: $('#tab-dashboard'),
+      employees: $('#tab-employees'),
+      licenses: $('#tab-licenses'),
+      alerts: $('#tab-alerts'),
+      reports: $('#tab-reports'),
+      settings: $('#tab-settings'),
+    },
+
+    // employees
+    employeeSearch: $('#employeeSearch'),
+    btnClearEmployeeSearch: $('#btnClearEmployeeSearch'),
+    empExpireDays: $('#empExpireDays'),
+    empExpireType: $('#empExpireType'),
+    btnApplyEmpFilter: $('#btnApplyEmpFilter'),
+    btnClearEmpFilter: $('#btnClearEmpFilter'),
+    toggleShowInactive: $('#toggleShowInactive'),
+    employeesTableWrap: $('#employeesTableWrap'),
+    btnSortBySoon: $('#btnSortBySoon'),
+
+    // licenses
+    licensesTableWrap: $('#licensesTableWrap'),
+
+    // alerts
+    alertType: $('#alertType'),
+    alertDays: $('#alertDays'),
+    alertsTableWrap: $('#alertsTableWrap'),
+
+    // reports
+    reportResultWrap: $('#reportResultWrap'),
+    customReportType: $('#customReportType'),
+    customReportDays: $('#customReportDays'),
+    customIncludeSalary: $('#customIncludeSalary'),
+    btnDownloadReportCSV: $('#btnDownloadReportCSV'),
+    btnPrintReport: $('#btnPrintReport'),
+
+    // settings
+    setAlertWP: $('#setAlertWP'),
+    setAlertPP: $('#setAlertPP'),
+    setAlertLic: $('#setAlertLic'),
+    setAlertRes: $('#setAlertRes'),
+    setEmployerName: $('#setEmployerName'),
+    setEmployerCivilId: $('#setEmployerCivilId'),
+  };
+
+  // dialogs
+  const employeeDialog = $('#employeeDialog');
+  const licenseDialog = $('#licenseDialog');
+  const confirmDialog = $('#confirmDialog');
+
+  // --- <dialog> compat / polyfill ---
+  // مهم جدًا: بعض المتصفحات (خصوصًا iOS أو بعض WebView) لا تدعم showModal/::backdrop بشكل كامل.
+  // هذا الجزء يضمن أن (إضافة/تعديل/حذف + تأكيد) يعمل دائمًا.
+  const DialogCompat = (() => {
+    // نستخدم fallback دائمًا على iOS لأن <dialog>.showModal قد يسبب Crash/Reload في بعض الإصدارات.
+    const ua = navigator.userAgent || '';
+    const isIOS = true; // Force polyfill on all browsers for stability (especially iOS Safari)
+
+    let backdrop = null;
+    const stack = [];
+
+    const ensureBackdrop = () => {
+      if (backdrop) return backdrop;
+      backdrop = document.createElement('div');
+      backdrop.className = 'dialog-backdrop';
+      backdrop.addEventListener('click', () => {
+        const last = stack[stack.length - 1];
+        if (last) last.close();
+      });
+      return backdrop;
+    };
+
+    const rememberPlace = (dlg) => {
+      if (!dlg) return;
+      if (dlg.__origParent) return;
+      dlg.__origParent = dlg.parentNode;
+      dlg.__origNext = dlg.nextSibling;
+    };
+
+    const moveBack = (dlg) => {
+      if (!dlg || !dlg.__origParent) return;
+      const p = dlg.__origParent;
+      const n = dlg.__origNext;
+      try {
+        if (n && n.parentNode === p) p.insertBefore(dlg, n);
+        else p.appendChild(dlg);
+      } catch (e) {
+        // ignore
+      }
+    };
+
+    const openFallback = (dlg) => {
+      if (!dlg) return;
+      rememberPlace(dlg);
+      dlg.setAttribute('open', '');
+      dlg.classList.add('poly-open');
+      document.body.classList.add('no-scroll');
+
+      const b = ensureBackdrop();
+      if (!document.body.contains(b)) document.body.appendChild(b);
+
+      if (dlg.parentNode !== document.body) document.body.appendChild(dlg);
+      if (!stack.includes(dlg)) stack.push(dlg);
+    };
+
+    const closeFallback = (dlg) => {
+      if (!dlg) return;
+      dlg.removeAttribute('open');
+      dlg.classList.remove('poly-open');
+
+      const idx = stack.indexOf(dlg);
+      if (idx >= 0) stack.splice(idx, 1);
+
+      moveBack(dlg);
+
+      if (stack.length === 0) {
+        document.body.classList.remove('no-scroll');
+        if (backdrop) { backdrop.remove(); backdrop = null; }
+      }
+    };
+
+    // Close on ESC (fallback)
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' || ev.key === 'Esc') {
+        const last = stack[stack.length - 1];
+        if (last && last.classList.contains('poly-open')) {
+          ev.preventDefault();
+          last.close();
+        }
+      }
+    });
+
+    const patch = (dlg) => {
+      if (!dlg) return;
+
+      const nativeShowModal = (typeof dlg.showModal === 'function') ? dlg.showModal.bind(dlg) : null;
+      const nativeClose = (typeof dlg.close === 'function') ? dlg.close.bind(dlg) : null;
+
+      dlg.showModal = () => {
+        if (!isIOS && nativeShowModal) {
+          try { nativeShowModal(); return; } catch (e) {}
+        }
+        openFallback(dlg);
+      };
+
+      dlg.close = () => {
+        if (!isIOS && nativeClose) {
+          try { nativeClose(); } catch (e) {}
+        }
+        closeFallback(dlg);
+      };
+
+      // prevent native cancel behavior
+      dlg.addEventListener('cancel', (e) => {
+        e.preventDefault();
+        dlg.close();
+      });
+    };
+
+    return { patch };
+  })();
+
+  DialogCompat.patch(employeeDialog);
+  DialogCompat.patch(licenseDialog);
+  DialogCompat.patch(confirmDialog);
+
+
+  const employeeForm = {
+    title: $('#employeeDialogTitle'),
+    close: $('#btnCloseEmployeeDialog'),
+    save: $('#btnSaveEmployee'),
+    cancel: $('#btnCancelEmployee'),
+    del: $('#btnDeleteEmployeeInDialog'),
+
+    worker_name_ar: $('#f_worker_name_ar'),
+    worker_name_en: $('#f_worker_name_en'),
+    worker_civil_id: $('#f_worker_civil_id'),
+    worker_type: $('#f_worker_type'),
+    nationality: $('#f_nationality'),
+    birth_date: $('#f_birth_date'),
+    occupation: $('#f_occupation'),
+    issue_no: $('#f_issue_no'),
+
+    salary_kd: $('#f_salary_kd'),
+    salary_type: $('#f_salary_type'),
+    notes: $('#f_notes'),
+
+    passport_no: $('#f_passport_no'),
+    passport_expiry: $('#f_passport_expiry'),
+    wp_start: $('#f_wp_start'),
+    wp_end: $('#f_wp_end'),
+    wp_duration: $('#f_wp_duration'),
+    residence_expiry: $('#f_residence_expiry'),
+
+    license_id: $('#f_license_id'),
+    licensePreview: $('#licensePreview'),
+  };
+
+  const licenseForm = {
+    title: $('#licenseDialogTitle'),
+    close: $('#btnCloseLicenseDialog'),
+    save: $('#btnSaveLicense'),
+    cancel: $('#btnCancelLicense'),
+
+    license_civil_no: $('#l_license_civil_no'),
+    license_name: $('#l_license_name'),
+    unified_no: $('#l_unified_no'),
+    governorate: $('#l_governorate'),
+    area: $('#l_area'),
+    block: $('#l_block'),
+    street: $('#l_street'),
+    house: $('#l_house'),
+    license_expiry: $('#l_license_expiry'),
+    notes: $('#l_notes'),
+  };
+
+  const confirmUI = {
+    title: $('#confirmTitle'),
+    msg: $('#confirmMsg'),
+    yes: $('#btnConfirmYes'),
+    no: $('#btnConfirmNo'),
+  };
+
+  // --- Utils ---
+  const deepClone = (obj) => {
+    if (window.structuredClone) return structuredClone(obj);
+    return JSON.parse(JSON.stringify(obj));
+  };
+
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const todayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+  };
+  const parseISO = (s) => {
+    if (!s) return null;
+    const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (Number.isNaN(d.getTime())) return null;
+    return d;
+  };
+  const daysUntil = (iso) => {
+    const d = parseISO(iso);
+    if (!d) return null;
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const end = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const diff = Math.round((end - start) / (1000*60*60*24));
+    return diff;
+  };
+  const fmtMoney = (n) => {
+    if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
+    const x = Number(n);
+    return x.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  };
+  const escapeHtml = (s) => {
+    if (s === null || s === undefined) return '';
+    return String(s)
+      .replaceAll('&','&amp;')
+      .replaceAll('<','&lt;')
+      .replaceAll('>','&gt;')
+      .replaceAll('"','&quot;')
+      .replaceAll("'","&#039;");
+  };
+  const badgeFor = (days, threshold) => {
+    if (days === null) return `<span class="badge"><span class="dot"></span>—</span>`;
+    if (days < 0) return `<span class="badge bad"><span class="dot"></span>منتهي (منذ ${Math.abs(days)} يوم)</span>`;
+    if (days <= threshold) return `<span class="badge warn"><span class="dot"></span>قريب (${days} يوم)</span>`;
+    return `<span class="badge good"><span class="dot"></span>سليم (${days} يوم)</span>`;
+  };
+
+  const downloadTextFile = (filename, content, mime='text/plain;charset=utf-8') => {
+    const blob = new Blob([content], {type: mime});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 800);
+  };
+
+  const toCSV = (rows, columns) => {
+    // columns: array of {key,label}
+    const esc = (v) => {
+      if (v === null || v === undefined) return '';
+      const s = String(v);
+      if (/[",\n]/.test(s)) return '"' + s.replaceAll('"','""') + '"';
+      return s;
+    };
+    const header = columns.map(c => esc(c.label)).join(',');
+    const lines = rows.map(r => columns.map(c => esc(r[c.key])).join(','));
+    return [header, ...lines].join('\n');
+  };
+
+  // --- State ---
+  let state = null;
+  let lastReport = null;
+  let saveTimer = null;
+
+  const setSaveStatus = (text, ok=true) => {
+    els.saveStatus.textContent = text;
+    els.saveDot.style.background = ok ? 'var(--good)' : 'var(--warn)';
+  };
+
+  const saveState = () => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const t = new Date();
+      setSaveStatus(`تم الحفظ تلقائيًا • ${pad2(t.getHours())}:${pad2(t.getMinutes())}:${pad2(t.getSeconds())}`, true);
+    } catch (e) {
+      console.error(e);
+      setSaveStatus('فشل الحفظ (قد تكون مساحة التخزين ممتلئة)', false);
+    }
+  };
+
+  const saveStateDebounced = () => {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveState, 250);
+  };
+
+  const loadState = () => {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try {
+        const obj = JSON.parse(raw);
+        // migration spot
+        if (!obj.schemaVersion) obj.schemaVersion = 1;
+        // ensure settings defaults
+        obj.settings = obj.settings || deepClone(INITIAL_DATA.settings);
+        obj.settings.alertDaysWorkPermit ??= 45;
+        obj.settings.alertDaysPassport ??= 45;
+        obj.settings.alertDaysLicense ??= 45;
+        obj.settings.alertDaysResidence ??= 45;
+        obj.settings.showInactive ??= false;
+        obj.settings.employeeFilterType ??= 'none';
+        obj.settings.employeeFilterDays ??= 45;
+        obj.employer = obj.employer || deepClone(INITIAL_DATA.employer);
+        obj.licenses = Array.isArray(obj.licenses) ? obj.licenses : [];
+        obj.employees = Array.isArray(obj.employees) ? obj.employees : [];
+        return obj;
+      } catch (e) {
+        console.warn('Bad storage, resetting', e);
+      }
+    }
+    return deepClone(INITIAL_DATA);
+  };
+
+  const resetToInitial = () => {
+    state = deepClone(INITIAL_DATA);
+    saveState();
+    renderAll();
+  };
+
+  // --- Find helpers ---
+  const getLicense = (id) => state.licenses.find(l => l.id === id || l.license_civil_no === id) || null;
+
+  const getEmployee = (id) => state.employees.find(e => e.id === id) || null;
+
+  const activeEmployees = () => state.employees.filter(e => e.active);
+
+  const allEmployeesMaybeInactive = () => state.settings.showInactive ? state.employees : state.employees.filter(e => e.active);
+
+  const normalizeText = (s) => (s || '').toString().toLowerCase().trim();
+
+  // --- Alerts logic ---
+  const computeAlerts = (daysOverride=null, type='all') => {
+    const wpDays = daysOverride ?? state.settings.alertDaysWorkPermit;
+    const ppDays = daysOverride ?? state.settings.alertDaysPassport;
+    const licDays = daysOverride ?? state.settings.alertDaysLicense;
+    const resDays = daysOverride ?? state.settings.alertDaysResidence ?? 45;
+
+    const out = [];
+    for (const emp of state.employees) {
+      if (!emp.active) continue;
+      const lic = getLicense(emp.license_civil_no);
+
+      const wp = daysUntil(emp.work_permit_end);
+      const pp = daysUntil(emp.passport_expiry);
+      const res = daysUntil(emp.residence_expiry);
+      const licLeft = daysUntil(lic?.license_expiry);
+
+      const push = (kind, dateISO, left, threshold) => {
+        if (dateISO && left !== null && left <= threshold) {
+          out.push({
+            kind,
+            employee_id: emp.id,
+            worker_name_ar: emp.worker_name_ar,
+            worker_civil_id: emp.worker_civil_id,
+            date: dateISO,
+            days_left: left,
+            salary_kd: emp.salary_kd,
+            license_civil_no: emp.license_civil_no,
+            license_name: lic?.license_name || '—',
+          });
+        }
+      };
+
+      if (type === 'all' || type === 'work_permit') push('إذن العمل', emp.work_permit_end, wp, wpDays);
+      if (type === 'all' || type === 'passport') push('الجواز', emp.passport_expiry, pp, ppDays);
+      if (type === 'all' || type === 'residence') push('الإقامة/رخصة الموظف', emp.residence_expiry, res, resDays);
+      if (type === 'all' || type === 'license') push('الترخيص', lic?.license_expiry, licLeft, licDays);
+    }
+    out.sort((a,b) => (a.days_left ?? 99999) - (b.days_left ?? 99999));
+    return out;
+  };
+
+  // --- Rendering ---
+  const renderHeaderStats = () => {
+    const active = activeEmployees();
+    els.activeCount.textContent = active.length;
+    els.wpDaysLabel.textContent = state.settings.alertDaysWorkPermit;
+    els.todayLabel.textContent = todayISO();
+
+    const alertsNow = computeAlerts(null, 'all');
+    els.alertsCount.textContent = alertsNow.length;
+
+    // KPIs
+    els.kpiActive.textContent = active.length;
+    const salarySum = active.reduce((sum,e) => sum + (Number(e.salary_kd)||0), 0);
+    els.kpiSalaries.textContent = fmtMoney(salarySum);
+
+    const wpWarn = alertsNow.filter(a => a.kind === 'إذن العمل').length;
+    const ppWarn = alertsNow.filter(a => a.kind === 'الجواز').length;
+    els.kpiWorkPermit.textContent = wpWarn;
+    els.kpiPassport.textContent = ppWarn;
+  };
+
+  const renderSoonList = () => {
+    const items = [];
+    for (const emp of activeEmployees()) {
+      const lic = getLicense(emp.license_civil_no);
+      items.push({ kind: 'إذن العمل', emp, date: emp.work_permit_end });
+      items.push({ kind: 'الجواز', emp, date: emp.passport_expiry });
+      items.push({ kind: 'الإقامة/رخصة الموظف', emp, date: emp.residence_expiry });
+      items.push({ kind: 'الترخيص', emp, date: lic?.license_expiry, license: lic });
+    }
+    const enriched = items
+      .filter(x => x.date)
+      .map(x => ({...x, days: daysUntil(x.date)}))
+      .filter(x => x.days !== null)
+      .sort((a,b) => a.days - b.days)
+      .slice(0, 10);
+
+    if (!enriched.length) {
+      els.soonList.innerHTML = `<div class="help">لا توجد تواريخ مسجلة بعد. اذهب إلى الموظفين/التراخيص وأضف التواريخ.</div>`;
+      return;
+    }
+
+    const rows = enriched.map(x => {
+      const threshold = (x.kind === 'إذن العمل') ? state.settings.alertDaysWorkPermit :
+                        (x.kind === 'الجواز') ? state.settings.alertDaysPassport :
+                        (x.kind === 'الترخيص') ? state.settings.alertDaysLicense :
+                        (state.settings.alertDaysResidence ?? 45);
+      const lic = getLicense(x.emp.license_civil_no);
+      return {
+        kind: x.kind,
+        worker_name_ar: x.emp.worker_name_ar,
+        worker_civil_id: x.emp.worker_civil_id,
+        date: x.date,
+        days_left: x.days,
+        license_civil_no: x.emp.license_civil_no,
+        salary_kd: x.emp.salary_kd,
+        status_badge: badgeFor(x.days, threshold),
+        license_name: lic?.license_name || '—',
+      };
+    });
+
+    const html = `
+      <table>
+        <thead>
+          <tr>
+            <th>النوع</th>
+            <th>الاسم</th>
+            <th class="nowrap">الرقم المدني</th>
+            <th class="nowrap">تاريخ الانتهاء</th>
+            <th>الحالة</th>
+            <th class="nowrap">الترخيص</th>
+            <th class="nowrap">الراتب (د.ك)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td class="nowrap">${escapeHtml(r.kind)}</td>
+              <td>${escapeHtml(r.worker_name_ar || '—')}</td>
+              <td class="nowrap">${escapeHtml(r.worker_civil_id || '—')}</td>
+              <td class="nowrap">${escapeHtml(r.date || '—')}</td>
+              <td>${r.status_badge}</td>
+              <td class="nowrap">${escapeHtml(r.license_civil_no || '—')}<div class="muted" style="font-size:11px;margin-top:4px;">${escapeHtml(r.license_name)}</div></td>
+              <td class="nowrap">${fmtMoney(r.salary_kd)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+    els.soonList.innerHTML = html;
+  };
+
+  
+  const updateEmployeesFilterUI = () => {
+    if (!els.empExpireType || !els.empExpireDays) return;
+    const t = (els.empExpireType.value || 'none');
+    const off = (t === 'none');
+    els.empExpireDays.disabled = off;
+    if (els.btnClearEmpFilter) els.btnClearEmpFilter.disabled = off;
+  };
+
+    const renderEmployeesTable = (sortBySoon=false) => {
+    const q = normalizeText(els.employeeSearch.value);
+    const showInactive = els.toggleShowInactive.checked;
+    state.settings.showInactive = showInactive;
+
+    // فلتر سريع: ينتهي خلال X يوم (داخل صفحة الموظفين)
+    const filterType = els.empExpireType ? (els.empExpireType.value || 'none') : (state.settings.employeeFilterType || 'none');
+    const filterDaysRaw = els.empExpireDays ? Number(els.empExpireDays.value || state.settings.employeeFilterDays || 45) : Number(state.settings.employeeFilterDays || 45);
+    const filterDays = Math.max(1, Number.isFinite(filterDaysRaw) ? filterDaysRaw : 45);
+
+    state.settings.employeeFilterType = filterType;
+    state.settings.employeeFilterDays = filterDays;
+
+    updateEmployeesFilterUI();
+
+    let list = showInactive ? state.employees.slice() : state.employees.filter(e => e.active);
+
+    if (q) {
+      list = list.filter(e => {
+        const lic = getLicense(e.license_civil_no);
+        const hay = [
+          e.worker_name_ar, e.worker_name_en, e.worker_civil_id, e.passport_no,
+          e.nationality, e.occupation, e.license_civil_no, lic?.license_name,
+        ].map(normalizeText).join(' ');
+        return hay.includes(q);
+      });
+    }
+
+    // تطبيق فلتر (ينتهي خلال X يوم)
+    if (filterType !== 'none') {
+      const within = filterDays;
+      const check = (d) => (d !== null && d <= within);
+
+      list = list.filter(e => {
+        const lic = getLicense(e.license_civil_no);
+        const wp = daysUntil(e.work_permit_end);
+        const pp = daysUntil(e.passport_expiry);
+        const res = daysUntil(e.residence_expiry);
+        const licLeft = daysUntil(lic?.license_expiry);
+
+        if (filterType === 'work_permit') return check(wp);
+        if (filterType === 'passport') return check(pp);
+        if (filterType === 'residence') return check(res);
+        if (filterType === 'license') return check(licLeft);
+        // any
+        return [wp, pp, res, licLeft].some(check);
+      });
+    }
+
+    if (sortBySoon) {
+      // sort by nearest non-null among WP end then passport then residence
+      const score = (e) => {
+        const candidates = [daysUntil(e.work_permit_end), daysUntil(e.passport_expiry), daysUntil(e.residence_expiry)]
+          .filter(x => x !== null);
+        return candidates.length ? Math.min(...candidates) : 999999;
+      };
+      list.sort((a,b) => score(a) - score(b));
+    } else {
+      // default sort by name
+      list.sort((a,b) => normalizeText(a.worker_name_ar).localeCompare(normalizeText(b.worker_name_ar)));
+    }
+
+    const wpTh = state.settings.alertDaysWorkPermit;
+    const ppTh = state.settings.alertDaysPassport;
+    const resTh = state.settings.alertDaysResidence ?? 45;
+
+    const rows = list.map(e => {
+      const lic = getLicense(e.license_civil_no);
+      const wp = daysUntil(e.work_permit_end);
+      const pp = daysUntil(e.passport_expiry);
+      const res = daysUntil(e.residence_expiry);
+      const licLeft = daysUntil(lic?.license_expiry);
+
+      return {
+        ...e,
+        license: lic,
+        wp_badge: badgeFor(wp, wpTh),
+        pp_badge: badgeFor(pp, ppTh),
+        res_badge: badgeFor(res, resTh),
+        lic_badge: badgeFor(licLeft, state.settings.alertDaysLicense),
+      };
+    });
+
+    // Empty states (no employees / no results)
+    if (!rows.length) {
+      const isSearch = !!q;
+      const isFilter = (filterType !== 'none');
+      els.employeesTableWrap.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">${isSearch ? '🔎' : (isFilter ? '⏳' : '👤')}</div>
+          <div class="empty-title">${(isSearch || isFilter) ? 'لا توجد نتائج' : 'لا يوجد موظفين'}</div>
+          <div class="empty-sub">
+            ${isSearch
+              ? 'لا توجد نتائج مطابقة لبحثك. جرّب كلمة مختلفة أو امسح البحث.'
+              : (isFilter
+                ? 'لا يوجد موظفين مطابقين لفلتر الانتهاء الحالي. جرّب زيادة الأيام أو اختر نوع مختلف أو امسح الفلتر.'
+                : 'ابدأ بإضافة أول موظف. يمكنك بعد ذلك تعديل التواريخ والرواتب وسيتم الحفظ تلقائيًا.')}
+          </div>
+          <div class="empty-actions">
+            ${isSearch ? `<button class="ghost" data-action="clear-search">مسح البحث</button>` : ``}
+            ${isFilter ? `<button class="ghost" data-action="clear-filter">مسح الفلتر</button>` : ``}
+            <button class="primary" data-action="add">+ إضافة موظف</button>
+          </div>
+        </div>
+      `;
+
+      els.employeesTableWrap.querySelectorAll('button[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const action = btn.getAttribute('data-action');
+          if (action === 'add') openEmployeeDialog(null);
+          if (action === 'clear-search') {
+            els.employeeSearch.value = '';
+            renderEmployeesTable(false);
+          }
+          if (action === 'clear-filter') {
+            if (els.empExpireType) els.empExpireType.value = 'none';
+            updateEmployeesFilterUI();
+            state.settings.employeeFilterType = 'none';
+            saveStateDebounced();
+            renderEmployeesTable(false);
+          }
+        });
+      });
+      return;
+    }
+
+    const tableHtml = `
+      <div class="desktop-only">
+        <div class="scroll-hint">📌 جدول واسع — اسحب يمين/يسار لرؤية كل الأعمدة.</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="nowrap">الحالة</th>
+                <th>الاسم</th>
+                <th class="nowrap">الرقم المدني</th>
+                <th class="nowrap">الجنسية</th>
+                <th class="nowrap">الراتب (د.ك)</th>
+                <th class="nowrap">انتهاء إذن العمل</th>
+                <th class="nowrap">انتهاء الجواز</th>
+                <th class="nowrap">انتهاء الإقامة/الرخصة</th>
+                <th class="nowrap">الترخيص</th>
+                <th class="nowrap">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(e => `
+                <tr>
+                  <td class="nowrap">${e.active ? '<span class="badge good"><span class="dot"></span>نشط</span>' : '<span class="badge bad"><span class="dot"></span>محذوف</span>'}</td>
+                  <td>
+                    <div style="font-weight:800;">${escapeHtml(e.worker_name_ar || '—')}</div>
+                    ${e.worker_name_en ? `<div class="muted" style="font-size:11px;margin-top:4px;direction:ltr;text-align:left;">${escapeHtml(e.worker_name_en)}</div>` : ''}
+                    <div class="muted" style="font-size:11px;margin-top:6px;">${escapeHtml(e.occupation || '')}</div>
+                  </td>
+                  <td class="nowrap">${escapeHtml(e.worker_civil_id || '—')}</td>
+                  <td class="nowrap">${escapeHtml(e.nationality || '—')}</td>
+                  <td class="nowrap">${fmtMoney(e.salary_kd)} <div class="muted" style="font-size:11px;margin-top:4px;">${escapeHtml(e.salary_type || '')}</div></td>
+                  <td class="nowrap">
+                    <div>${escapeHtml(e.work_permit_end || '—')}</div>
+                    <div style="margin-top:6px;">${e.wp_badge}</div>
+                  </td>
+                  <td class="nowrap">
+                    <div>${escapeHtml(e.passport_expiry || '—')}</div>
+                    <div style="margin-top:6px;">${e.pp_badge}</div>
+                  </td>
+                  <td class="nowrap">
+                    <div>${escapeHtml(e.residence_expiry || '—')}</div>
+                    <div style="margin-top:6px;">${e.res_badge}</div>
+                  </td>
+                  <td class="nowrap">
+                    <div style="font-weight:800;">${escapeHtml(e.license_civil_no || '—')}</div>
+                    <div class="muted" style="font-size:11px;margin-top:4px;">${escapeHtml(e.license?.license_name || '—')}</div>
+                    <div style="margin-top:6px;">${e.lic_badge}</div>
+                  </td>
+                  <td class="nowrap">
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <button class="ghost" data-action="edit" data-id="${escapeHtml(e.id)}">تعديل</button>
+                      <button class="ghost" data-action="print" data-id="${escapeHtml(e.id)}">طباعة</button>
+                      ${e.active
+                        ? `<button class="danger" data-action="delete" data-id="${escapeHtml(e.id)}">حذف</button>`
+                        : `<button class="primary" data-action="restore" data-id="${escapeHtml(e.id)}">استرجاع</button>`}
+                    </div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    const cardsHtml = `
+      <div class="mobile-only">
+        <div class="card-list">
+          ${rows.map(e => `
+            <div class="emp-card">
+              <div class="emp-head">
+                <div>
+                  <div class="emp-name">${escapeHtml(e.worker_name_ar || '—')}</div>
+                  ${e.worker_name_en ? `<div class="emp-en">${escapeHtml(e.worker_name_en)}</div>` : ''}
+                  <div class="emp-sub">${escapeHtml(e.occupation || '')}</div>
+                </div>
+                <div>
+                  ${e.active ? '<span class="badge good"><span class="dot"></span>نشط</span>' : '<span class="badge bad"><span class="dot"></span>محذوف</span>'}
+                </div>
+              </div>
+
+              <div class="emp-meta">
+                <div class="meta-item">
+                  <div class="k">الرقم المدني</div>
+                  <div class="v">${escapeHtml(e.worker_civil_id || '—')}</div>
+                  <div class="s">${escapeHtml(e.nationality || '—')}</div>
+                </div>
+                <div class="meta-item">
+                  <div class="k">الجواز</div>
+                  <div class="v">${escapeHtml(e.passport_no || '—')}</div>
+                  <div class="s">انتهاء: ${escapeHtml(e.passport_expiry || '—')}</div>
+                </div>
+                <div class="meta-item">
+                  <div class="k">الراتب (د.ك)</div>
+                  <div class="v">${fmtMoney(e.salary_kd)}</div>
+                  <div class="s">${escapeHtml(e.salary_type || '')}</div>
+                </div>
+                <div class="meta-item">
+                  <div class="k">الترخيص</div>
+                  <div class="v">${escapeHtml(e.license_civil_no || '—')}</div>
+                  <div class="s">${escapeHtml(e.license?.license_name || '—')}</div>
+                </div>
+              </div>
+
+              <div class="emp-exp">
+                <div class="exp-item">
+                  <div class="k">إذن العمل</div>
+                  <div class="v">${escapeHtml(e.work_permit_end || '—')}</div>
+                  <div class="b">${e.wp_badge}</div>
+                </div>
+                <div class="exp-item">
+                  <div class="k">انتهاء الجواز</div>
+                  <div class="v">${escapeHtml(e.passport_expiry || '—')}</div>
+                  <div class="b">${e.pp_badge}</div>
+                </div>
+                <div class="exp-item">
+                  <div class="k">الإقامة/رخصة الموظف</div>
+                  <div class="v">${escapeHtml(e.residence_expiry || '—')}</div>
+                  <div class="b">${e.res_badge}</div>
+                </div>
+                <div class="exp-item">
+                  <div class="k">انتهاء الترخيص</div>
+                  <div class="v">${escapeHtml(e.license?.license_expiry || '—')}</div>
+                  <div class="b">${e.lic_badge}</div>
+                </div>
+              </div>
+
+              <div class="emp-actions">
+                <button class="ghost" data-action="edit" data-id="${escapeHtml(e.id)}">تعديل</button>
+                <button class="ghost" data-action="print" data-id="${escapeHtml(e.id)}">طباعة</button>
+                ${e.active
+                  ? `<button class="danger" data-action="delete" data-id="${escapeHtml(e.id)}">حذف</button>`
+                  : `<button class="primary" data-action="restore" data-id="${escapeHtml(e.id)}">استرجاع</button>`}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    els.employeesTableWrap.innerHTML = tableHtml + cardsHtml + `<div class="hint">عدد النتائج: ${rows.length}</div>`;
+
+    // bind actions (table + cards)
+    els.employeesTableWrap.querySelectorAll('button[data-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const action = btn.getAttribute('data-action');
+        if (action === 'edit') openEmployeeDialog(id);
+        if (action === 'print') printEmployeeCard(id);
+        if (action === 'delete') confirmAction('حذف موظف', 'هل تريد حذف هذا الموظف؟ (يمكن استرجاعه لاحقًا)', () => {
+          setEmployeeActive(id, false);
+        });
+        if (action === 'restore') confirmAction('استرجاع موظف', 'هل تريد استرجاع هذا الموظف؟', () => {
+          setEmployeeActive(id, true);
+        });
+      });
+    });
+  };
+
+  const renderLicensesTable = () => {
+    const licDays = state.settings.alertDaysLicense;
+    const rows = state.licenses.slice()
+      .sort((a,b) => (a.license_civil_no||'').localeCompare(b.license_civil_no||''))
+      .map(l => {
+        const left = daysUntil(l.license_expiry);
+        return {
+          ...l,
+          left,
+          badge: badgeFor(left, licDays),
+          employees_count: state.employees.filter(e => e.active && e.license_civil_no === l.license_civil_no).length,
+        };
+      });
+
+    if (!rows.length) {
+      els.licensesTableWrap.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">🏢</div>
+          <div class="empty-title">لا توجد تراخيص</div>
+          <div class="empty-sub">أضف الترخيص أولاً، ثم اربط الموظفين به. (يمكنك إضافة تاريخ انتهاء الترخيص من شاشة “التراخيص”).</div>
+          <div class="empty-actions">
+            <button class="primary" data-action="add-license">+ إضافة ترخيص</button>
+          </div>
+        </div>
+      `;
+      const btn = els.licensesTableWrap.querySelector('button[data-action="add-license"]');
+      if (btn) btn.addEventListener('click', () => openLicenseDialog(null));
+      return;
+    }
+
+    const tableHtml = `
+      <div class="desktop-only">
+        <div class="scroll-hint">📌 جدول واسع — اسحب يمين/يسار لرؤية كل الأعمدة.</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="nowrap">رقم الترخيص</th>
+                <th>اسم الترخيص</th>
+                <th class="nowrap">الرقم الموحد</th>
+                <th>العنوان</th>
+                <th class="nowrap">انتهاء الترخيص</th>
+                <th class="nowrap">عدد الموظفين</th>
+                <th class="nowrap">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(l => `
+                <tr>
+                  <td class="nowrap" style="font-weight:900;">${escapeHtml(l.license_civil_no)}</td>
+                  <td>${escapeHtml(l.license_name || '—')}</td>
+                  <td class="nowrap">${escapeHtml(l.unified_no || '—')}</td>
+                  <td>
+                    <div>${escapeHtml(l.governorate || '')} ${l.area ? ' - ' + escapeHtml(l.area) : ''}</div>
+                    <div class="muted" style="font-size:11px;margin-top:4px;">
+                      ${l.block ? 'قطعة ' + escapeHtml(l.block) : ''}
+                      ${l.street ? ' • ' + escapeHtml(l.street) : ''}
+                      ${l.house ? ' • قسيمة ' + escapeHtml(l.house) : ''}
+                    </div>
+                  </td>
+                  <td class="nowrap">
+                    <div>${escapeHtml(l.license_expiry || '—')}</div>
+                    <div style="margin-top:6px;">${l.badge}</div>
+                  </td>
+                  <td class="nowrap">${l.employees_count}</td>
+                  <td class="nowrap"><button class="ghost" data-lic-edit="${escapeHtml(l.id)}">تعديل</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    const cardsHtml = `
+      <div class="mobile-only">
+        <div class="card-list">
+          ${rows.map(l => `
+            <div class="emp-card">
+              <div class="emp-head">
+                <div>
+                  <div class="emp-name">${escapeHtml(l.license_civil_no || '—')}</div>
+                  <div class="emp-sub">${escapeHtml(l.license_name || '—')}</div>
+                </div>
+                <div>${l.badge}</div>
+              </div>
+
+              <div class="emp-meta">
+                <div class="meta-item">
+                  <div class="k">الرقم الموحد</div>
+                  <div class="v">${escapeHtml(l.unified_no || '—')}</div>
+                  <div class="s">${escapeHtml(l.governorate || '')}${l.area ? ' - ' + escapeHtml(l.area) : ''}</div>
+                </div>
+                <div class="meta-item">
+                  <div class="k">عدد الموظفين المرتبطين</div>
+                  <div class="v">${l.employees_count}</div>
+                  <div class="s">انتهاء: ${escapeHtml(l.license_expiry || '—')}</div>
+                </div>
+              </div>
+
+              <div class="emp-actions">
+                <button class="ghost" data-lic-edit="${escapeHtml(l.id)}">تعديل</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    els.licensesTableWrap.innerHTML = tableHtml + cardsHtml;
+
+    els.licensesTableWrap.querySelectorAll('button[data-lic-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-lic-edit');
+        openLicenseDialog(id);
+      });
+    });
+  };
+
+  const renderAlertsTable = (days, type) => {
+    const rows = computeAlerts(days, type)
+      .slice()
+      .sort((a,b) => (a.days_left ?? 999999) - (b.days_left ?? 999999));
+
+    if (!rows.length) {
+      els.alertsTableWrap.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">🔔</div>
+          <div class="empty-title">لا توجد تنبيهات</div>
+          <div class="empty-sub">لا توجد أي تواريخ انتهاء ضمن هذه المدة. جرّب زيادة عدد الأيام أو اختر نوع تنبيه مختلف.</div>
+        </div>
+      `;
+      return;
+    }
+
+    const daysBadge = (n) => {
+      const safe = escapeHtml(String(n));
+      if (n < 0) return `<span class="badge bad"><span class="dot"></span>${safe}</span>`;
+      return `<span class="badge warn"><span class="dot"></span>${safe}</span>`;
+    };
+
+    const tableHtml = `
+      <div class="desktop-only">
+        <div class="scroll-hint">📌 جدول واسع — اسحب يمين/يسار لرؤية كل الأعمدة.</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="nowrap">النوع</th>
+                <th>الاسم</th>
+                <th class="nowrap">الرقم المدني</th>
+                <th class="nowrap">تاريخ الانتهاء</th>
+                <th class="nowrap">الأيام المتبقية</th>
+                <th class="nowrap">الترخيص</th>
+                <th class="nowrap">الراتب (د.ك)</th>
+                <th class="nowrap">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => `
+                <tr>
+                  <td class="nowrap">${escapeHtml(r.kind)}</td>
+                  <td>${escapeHtml(r.worker_name_ar || '—')}</td>
+                  <td class="nowrap">${escapeHtml(r.worker_civil_id || '—')}</td>
+                  <td class="nowrap">${escapeHtml(r.date || '—')}</td>
+                  <td class="nowrap">${daysBadge(r.days_left)}</td>
+                  <td class="nowrap">${escapeHtml(r.license_civil_no || '—')}<div class="muted" style="font-size:11px;margin-top:4px;">${escapeHtml(r.license_name || '—')}</div></td>
+                  <td class="nowrap">${fmtMoney(r.salary_kd)}</td>
+                  <td class="nowrap"><button class="ghost" data-emp-open="${escapeHtml(r.employee_id)}">فتح</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="hint">عدد التنبيهات: ${rows.length}</div>
+      </div>
+    `;
+
+    const cardsHtml = `
+      <div class="mobile-only">
+        <div class="card-list">
+          ${rows.map(r => `
+            <div class="emp-card">
+              <div class="emp-head">
+                <div>
+                  <div class="emp-name">${escapeHtml(r.kind)}</div>
+                  <div class="emp-sub">${escapeHtml(r.worker_name_ar || '—')}</div>
+                </div>
+                <div>${daysBadge(r.days_left)}</div>
+              </div>
+
+              <div class="emp-meta">
+                <div class="meta-item">
+                  <div class="k">الرقم المدني</div>
+                  <div class="v">${escapeHtml(r.worker_civil_id || '—')}</div>
+                  <div class="s">تاريخ الانتهاء: ${escapeHtml(r.date || '—')}</div>
+                </div>
+                <div class="meta-item">
+                  <div class="k">الترخيص</div>
+                  <div class="v">${escapeHtml(r.license_civil_no || '—')}</div>
+                  <div class="s">${escapeHtml(r.license_name || '—')}</div>
+                </div>
+                <div class="meta-item">
+                  <div class="k">الراتب (د.ك)</div>
+                  <div class="v">${fmtMoney(r.salary_kd)}</div>
+                  <div class="s">—</div>
+                </div>
+              </div>
+
+              <div class="emp-actions">
+                <button class="primary" data-emp-open="${escapeHtml(r.employee_id)}">فتح الموظف</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="hint">عدد التنبيهات: ${rows.length}</div>
+      </div>
+    `;
+
+    els.alertsTableWrap.innerHTML = tableHtml + cardsHtml;
+
+    els.alertsTableWrap.querySelectorAll('button[data-emp-open]').forEach(btn => {
+      btn.addEventListener('click', () => openEmployeeDialog(btn.getAttribute('data-emp-open')));
+    });
+  };
+const renderSettingsForm = () => {
+    // Alerts
+    els.setAlertWP.value = state.settings.alertDaysWorkPermit;
+    els.setAlertPP.value = state.settings.alertDaysPassport;
+    els.setAlertLic.value = state.settings.alertDaysLicense;
+    els.setAlertRes.value = (state.settings.alertDaysResidence == null) ? 45 : state.settings.alertDaysResidence;
+
+    // Employer
+    const emp = state.employer || {};
+    if (els.setEmployerName) els.setEmployerName.value = emp.employer_name || '';
+    if (els.setEmployerCivilId) els.setEmployerCivilId.value = emp.employer_civil_id || '';
+  };
+
+  const applyUIFromState = () => {
+    // Employees UI preferences
+    if (els.toggleShowInactive) els.toggleShowInactive.checked = !!state.settings.showInactive;
+    if (els.empExpireType) els.empExpireType.value = state.settings.employeeFilterType || 'none';
+    if (els.empExpireDays) els.empExpireDays.value = state.settings.employeeFilterDays || 45;
+    updateEmployeesFilterUI();
+  };
+
+  const renderAll = () => {
+    applyUIFromState();
+    renderHeaderStats();
+    renderSoonList();
+    renderEmployeesTable(false);
+    renderLicensesTable();
+    renderAlertsTable(Number(els.alertDays.value || 45), els.alertType.value);
+    renderSettingsForm();
+  };
+
+  // --- Dialogs: confirm ---
+  const confirmAction = (title, msg, onYes) => {
+    confirmUI.title.textContent = title;
+    confirmUI.msg.textContent = msg;
+    const cleanup = () => {
+      confirmUI.yes.onclick = null;
+      confirmUI.no.onclick = null;
+    };
+    confirmUI.yes.onclick = () => {
+      cleanup();
+      confirmDialog.close();
+      onYes();
+    };
+    confirmUI.no.onclick = () => {
+      cleanup();
+      confirmDialog.close();
+    };
+    confirmDialog.showModal();
+  };
+
+  // --- Employee CRUD ---
+  let editingEmployeeId = null;
+
+  const refreshLicenseSelect = () => {
+    const licOptions = state.licenses.slice().sort((a,b) => (a.license_civil_no||'').localeCompare(b.license_civil_no||''));
+    employeeForm.license_id.innerHTML = `
+      <option value="">— اختر الترخيص —</option>
+      ${licOptions.map(l => `<option value="${escapeHtml(l.license_civil_no)}">${escapeHtml(l.license_civil_no)} • ${escapeHtml(l.license_name || '')}</option>`).join('')}
+    `;
+  };
+
+  const updateLicensePreview = (licenseId) => {
+    const lic = getLicense(licenseId);
+    if (!lic) {
+      employeeForm.licensePreview.innerHTML = '—';
+      return;
+    }
+    const left = daysUntil(lic.license_expiry);
+    employeeForm.licensePreview.innerHTML = `
+      <div class="help">
+        <div><b>رقم الترخيص:</b> ${escapeHtml(lic.license_civil_no)}</div>
+        <div><b>اسم الترخيص:</b> ${escapeHtml(lic.license_name || '—')}</div>
+        <div><b>الرقم الموحد:</b> ${escapeHtml(lic.unified_no || '—')}</div>
+        <div><b>العنوان:</b> ${escapeHtml(lic.governorate || '')} ${lic.area ? ' - ' + escapeHtml(lic.area) : ''} ${lic.block ? ' - قطعة ' + escapeHtml(lic.block) : ''} ${lic.street ? ' - ' + escapeHtml(lic.street) : ''} ${lic.house ? ' - قسيمة ' + escapeHtml(lic.house) : ''}</div>
+        <div style="margin-top:8px;"><b>انتهاء الترخيص:</b> ${escapeHtml(lic.license_expiry || '—')} ${badgeFor(left, state.settings.alertDaysLicense)}</div>
+      </div>
+    `;
+  };
+
+  const openEmployeeDialog = (id=null) => {
+    editingEmployeeId = id;
+    refreshLicenseSelect();
+
+    const isEdit = !!id;
+    employeeForm.title.textContent = isEdit ? 'تعديل موظف' : 'إضافة موظف';
+    employeeForm.del.style.display = isEdit ? 'inline-flex' : 'none';
+
+    // reset
+    employeeForm.worker_name_ar.value = '';
+    employeeForm.worker_name_en.value = '';
+    employeeForm.worker_civil_id.value = '';
+    employeeForm.worker_type.value = '';
+    employeeForm.nationality.value = '';
+    employeeForm.birth_date.value = '';
+    employeeForm.occupation.value = '';
+    employeeForm.issue_no.value = '';
+    employeeForm.salary_kd.value = '';
+    employeeForm.salary_type.value = state.settings.defaultSalaryType || '';
+    employeeForm.notes.value = '';
+    employeeForm.passport_no.value = '';
+    employeeForm.passport_expiry.value = '';
+    employeeForm.wp_start.value = '';
+    employeeForm.wp_end.value = '';
+    employeeForm.wp_duration.value = '';
+    employeeForm.residence_expiry.value = '';
+    employeeForm.license_id.value = '';
+    employeeForm.licensePreview.innerHTML = '—';
+
+    if (isEdit) {
+      const emp = getEmployee(id);
+      if (!emp) return;
+      employeeForm.worker_name_ar.value = emp.worker_name_ar || '';
+      employeeForm.worker_name_en.value = emp.worker_name_en || '';
+      employeeForm.worker_civil_id.value = emp.worker_civil_id || '';
+      employeeForm.worker_type.value = emp.worker_type || '';
+      employeeForm.nationality.value = emp.nationality || '';
+      employeeForm.birth_date.value = emp.birth_date || '';
+      employeeForm.occupation.value = emp.occupation || '';
+      employeeForm.issue_no.value = emp.issue_no || '';
+      employeeForm.salary_kd.value = (emp.salary_kd ?? '') ;
+      employeeForm.salary_type.value = emp.salary_type || '';
+      employeeForm.notes.value = emp.notes || '';
+      employeeForm.passport_no.value = emp.passport_no || '';
+      employeeForm.passport_expiry.value = emp.passport_expiry || '';
+      employeeForm.wp_start.value = emp.work_permit_start || '';
+      employeeForm.wp_end.value = emp.work_permit_end || '';
+      employeeForm.wp_duration.value = emp.work_permit_duration || '';
+      employeeForm.residence_expiry.value = emp.residence_expiry || '';
+      employeeForm.license_id.value = emp.license_civil_no || '';
+      updateLicensePreview(emp.license_civil_no);
+    }
+
+    employeeDialog.showModal();
+  };
+
+  const closeEmployeeDialog = () => {
+    employeeDialog.close();
+    editingEmployeeId = null;
+  };
+
+  const setEmployeeActive = (id, active) => {
+    const emp = getEmployee(id);
+    if (!emp) return;
+    emp.active = active;
+    emp.updated_at = new Date().toISOString().slice(0,19);
+    saveStateDebounced();
+    renderAll();
+  };
+
+  const upsertEmployeeFromForm = () => {
+    const worker_name_ar = employeeForm.worker_name_ar.value.trim();
+    const worker_civil_id = employeeForm.worker_civil_id.value.trim();
+    if (!worker_name_ar) {
+      alert('اسم العامل (عربي) مطلوب.');
+      return false;
+    }
+    if (!worker_civil_id) {
+      alert('الرقم المدني مطلوب.');
+      return false;
+    }
+
+    // ensure unique civil id (among active+inactive)
+    const exists = state.employees.find(e => e.worker_civil_id === worker_civil_id && e.id !== editingEmployeeId);
+    if (exists) {
+      alert('هذا الرقم المدني موجود بالفعل لموظف آخر.');
+      return false;
+    }
+
+    const payload = {
+      worker_name_ar,
+      worker_name_en: employeeForm.worker_name_en.value.trim() || null,
+      worker_civil_id,
+      worker_type: employeeForm.worker_type.value || null,
+      nationality: employeeForm.nationality.value.trim() || null,
+      birth_date: employeeForm.birth_date.value || null,
+      occupation: employeeForm.occupation.value.trim() || null,
+      issue_no: employeeForm.issue_no.value.trim() || null,
+      salary_kd: employeeForm.salary_kd.value === '' ? null : Number(employeeForm.salary_kd.value),
+      salary_type: employeeForm.salary_type.value.trim() || null,
+      notes: employeeForm.notes.value.trim() || '',
+      passport_no: employeeForm.passport_no.value.trim() || null,
+      passport_expiry: employeeForm.passport_expiry.value || null,
+      work_permit_start: employeeForm.wp_start.value || null,
+      work_permit_end: employeeForm.wp_end.value || null,
+      work_permit_duration: employeeForm.wp_duration.value.trim() || null,
+      residence_expiry: employeeForm.residence_expiry.value || null,
+      license_civil_no: employeeForm.license_id.value || null,
+      updated_at: new Date().toISOString().slice(0,19),
+    };
+
+    if (!payload.license_civil_no) {
+      alert('اختر الترخيص المرتبط بالموظف.');
+      return false;
+    }
+
+    if (editingEmployeeId) {
+      const emp = getEmployee(editingEmployeeId);
+      if (!emp) return false;
+      Object.assign(emp, payload);
+    } else {
+      state.employees.push({
+        id: worker_civil_id, // use civil id as stable id
+        active: true,
+        created_at: new Date().toISOString().slice(0,19),
+        source_pdf: null,
+        ...payload,
+      });
+    }
+
+    saveStateDebounced();
+    renderAll();
+    return true;
+  };
+
+  // --- License CRUD ---
+  let editingLicenseId = null;
+
+  const openLicenseDialog = (id=null) => {
+    editingLicenseId = id;
+
+    const isEdit = !!id;
+    licenseForm.title.textContent = isEdit ? 'تعديل ترخيص' : 'إضافة ترخيص';
+
+    // reset
+    licenseForm.license_civil_no.value = '';
+    licenseForm.license_name.value = '';
+    licenseForm.unified_no.value = '';
+    licenseForm.governorate.value = '';
+    licenseForm.area.value = '';
+    licenseForm.block.value = '';
+    licenseForm.street.value = '';
+    licenseForm.house.value = '';
+    licenseForm.license_expiry.value = '';
+    licenseForm.notes.value = '';
+
+    if (isEdit) {
+      const lic = getLicense(id);
+      if (!lic) return;
+      licenseForm.license_civil_no.value = lic.license_civil_no || '';
+      licenseForm.license_name.value = lic.license_name || '';
+      licenseForm.unified_no.value = lic.unified_no || '';
+      licenseForm.governorate.value = lic.governorate || '';
+      licenseForm.area.value = lic.area || '';
+      licenseForm.block.value = lic.block || '';
+      licenseForm.street.value = lic.street || '';
+      licenseForm.house.value = lic.house || '';
+      licenseForm.license_expiry.value = lic.license_expiry || '';
+      licenseForm.notes.value = lic.notes || '';
+      licenseForm.license_civil_no.disabled = true; // keep stable key
+    } else {
+      licenseForm.license_civil_no.disabled = false;
+    }
+
+    licenseDialog.showModal();
+  };
+
+  const closeLicenseDialog = () => {
+    licenseDialog.close();
+    editingLicenseId = null;
+  };
+
+  const upsertLicenseFromForm = () => {
+    const license_civil_no = licenseForm.license_civil_no.value.trim();
+    if (!license_civil_no) {
+      alert('رقم الترخيص مطلوب.');
+      return false;
+    }
+    const payload = {
+      id: license_civil_no,
+      license_civil_no,
+      license_name: licenseForm.license_name.value.trim() || null,
+      unified_no: licenseForm.unified_no.value.trim() || null,
+      governorate: licenseForm.governorate.value.trim() || null,
+      area: licenseForm.area.value.trim() || null,
+      block: licenseForm.block.value.trim() || null,
+      street: licenseForm.street.value.trim() || null,
+      house: licenseForm.house.value.trim() || null,
+      license_expiry: licenseForm.license_expiry.value || null,
+      notes: licenseForm.notes.value.trim() || '',
+      updated_at: new Date().toISOString().slice(0,19),
+    };
+
+    if (editingLicenseId) {
+      const lic = getLicense(editingLicenseId);
+      if (!lic) return false;
+      Object.assign(lic, payload);
+    } else {
+      // ensure unique
+      const exists = getLicense(license_civil_no);
+      if (exists) {
+        alert('هذا الترخيص موجود بالفعل.');
+        return false;
+      }
+      state.licenses.push({
+        created_at: new Date().toISOString().slice(0,19),
+        ...payload,
+      });
+    }
+
+    // Also, for employees with this license, keep license id stable - nothing to do
+    saveStateDebounced();
+    renderAll();
+    refreshLicenseSelect();
+    closeLicenseDialog();
+    return true;
+  };
+
+  // --- Printing ---
+  const buildEmployeePrintHTML = (emp) => {
+    const lic = getLicense(emp.license_civil_no);
+    const employer = state.employer || {};
+    const addr = lic ? `${lic.governorate || ''} ${lic.area ? ' - ' + lic.area : ''} ${lic.block ? ' - قطعة ' + lic.block : ''} ${lic.street ? ' - ' + lic.street : ''} ${lic.house ? ' - قسيمة ' + lic.house : ''}` : '—';
+
+    const row = (label, value) => `<tr><th style="padding:8px;border:1px solid #ddd;background:#f7f7f7;">${escapeHtml(label)}</th><td style="padding:8px;border:1px solid #ddd;">${escapeHtml(value ?? '—')}</td></tr>`;
+
+    return `
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>بيانات الموظف - ${escapeHtml(emp.worker_name_ar)}</title>
+<style>
+  body{font-family: Arial, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif; margin: 24px;}
+  h2{margin:0 0 12px 0;}
+  .box{border:1px solid #ddd; border-radius:12px; padding:14px; margin-bottom:14px;}
+  table{width:100%; border-collapse:collapse;}
+  td,th{font-size:14px;}
+  .muted{color:#555; font-size:12px;}
+  @media print{ .no-print{display:none;} }
+
+/* =========================
+   V7 UX + Filters Improvements
+   - Sidebar navigation (desktop) + drawer (mobile)
+   - Compact header with "Add Employee" + "More" menu
+   - Mobile-first card view for employees/licences/alerts
+   - Table wrappers with clear horizontal scroll hint
+   - Better typography + empty states
+   ========================= */
+
+header { 
+  /* overwrite previous sticky header paddings; we now use header.top-header inside main-shell */
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+  position: static;
+}
+
+.app-shell{
+  display:flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.sidebar{
+  flex: 0 0 290px;
+  width: 290px;
+  max-width: 86vw;
+  background: rgba(15,23,32,.88);
+  border-left: 1px solid var(--border);
+  padding-top: calc(14px + env(safe-area-inset-top));
+  padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+  z-index: 30;
+}
+
+.side-head{
+  display:flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.side-title{
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: .2px;
+}
+
+.side-subtitle{
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.side-nav{
+  margin-top: 12px;
+  display:grid;
+  gap: 8px;
+}
+
+.side-nav button{
+  width: 100%;
+  text-align: right;
+  justify-content: flex-start;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.side-stats{
+  margin-top: 14px;
+  display:grid;
+  gap: 8px;
+}
+
+.main-shell{
+  flex: 1 1 auto;
+  min-width: 0;
+  display:flex;
+  flex-direction: column;
+}
+
+.top-header{
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  padding-top: calc(12px + env(safe-area-inset-top));
+  padding-bottom: 12px;
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+  border-bottom: 1px solid var(--border);
+  background: #0f1720;
+  display:flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.top-titles h1{
+  margin: 0;
+  font-size: 18px;
+  font-weight: 850;
+  letter-spacing: .2px;
+}
+.top-titles .subtitle{
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.top-actions{
+  display:flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.icon-btn{
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,.04);
+  color: var(--text);
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  cursor: pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size: 18px;
+}
+.icon-btn:active{ transform: translateY(0); }
+
+.dropdown{ position: relative; }
+.menu{
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  width: min(320px, 86vw);
+  background: rgba(18,31,43,.98);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.55);
+  padding: 8px;
+  display: grid;
+  gap: 8px;
+}
+.menu button, .menu .menu-item{
+  width: 100%;
+  justify-content: flex-start;
+  text-align: right;
+  border-radius: 12px;
+}
+.menu .menu-item{ 
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,.04);
+  padding: 10px 12px;
+  display:flex;
+  align-items:center;
+  gap: 10px;
+}
+.menu-sep{
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+.sidebar-backdrop{
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.55);
+  z-index: 29;
+}
+
+.mobile-only{ display:none; }
+.desktop-only{ display:block; }
+
+/* Tablet / Mobile */
+@media (max-width: 980px){
+  .top-actions{ flex-wrap: wrap; justify-content: flex-start; }
+}
+@media (max-width: 900px){
+  .mobile-only{ display:inline-flex; }
+  .desktop-only{ display:none; }
+
+  .sidebar{
+    position: fixed;
+    right: 0;
+    top: 0;
+    transform: translateX(105%);
+    transition: transform .22s ease;
+    height: 100vh;
+    z-index: 60;
+  }
+  .sidebar.open{ transform: translateX(0); }
+  .side-head{ margin-bottom: 8px; }
+  .top-titles .subtitle{ display:none; }
+}
+
+/* Content spacing */
+main{
+  padding-top: 14px;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+}
+
+/* Make wrap full width on touch devices to avoid "black bars" feeling */
+@media (hover: none) and (pointer: coarse){
+  .wrap{ max-width: 100%; }
+}
+
+/* Table wrapper w/ clear hint */
+.table-wrap{
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(0,0,0,.12);
+}
+.table-wrap table{
+  border: none;
+  border-radius: 0;
+  min-width: 980px;
+}
+.scroll-hint{
+  font-size: 12px;
+  color: var(--muted);
+  margin: 6px 2px 10px;
+}
+
+/* Employee cards (mobile) */
+.card-list{
+  display: grid;
+  gap: 12px;
+}
+.emp-card{
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border-radius: var(--radius);
+  padding: 12px;
+  box-shadow: var(--shadow);
+}
+.emp-head{
+  display:flex;
+  gap: 10px;
+  align-items:flex-start;
+  justify-content: space-between;
+}
+.emp-name{
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: .2px;
+}
+.emp-sub{
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.emp-en{
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  direction:ltr;
+  text-align:left;
+}
+.emp-meta{
+  margin-top: 10px;
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 10px;
+}
+@media (max-width: 520px){
+  .emp-meta{ grid-template-columns: 1fr; }
+}
+.meta-item{
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  background: rgba(0,0,0,.14);
+}
+.meta-item .k{ font-size: 11px; color: var(--muted); }
+.meta-item .v{ margin-top: 6px; font-weight: 800; font-size: 13px; }
+.meta-item .s{ margin-top: 4px; font-size: 11px; color: var(--muted); }
+
+.emp-exp{
+  margin-top: 10px;
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 10px;
+}
+@media (max-width: 520px){
+  .emp-exp{ grid-template-columns: 1fr; }
+}
+.exp-item{
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  background: rgba(0,0,0,.14);
+}
+.exp-item .k{ font-size: 11px; color: var(--muted); }
+.exp-item .v{ margin-top: 6px; font-weight: 800; font-size: 13px; }
+.exp-item .b{ margin-top: 8px; }
+
+.emp-actions{
+  margin-top: 10px;
+  display:flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Empty states */
+.empty{
+  border: 1px dashed rgba(255,255,255,.20);
+  border-radius: var(--radius);
+  padding: 18px;
+  background: rgba(0,0,0,.14);
+  text-align: center;
+}
+.empty-icon{
+  font-size: 32px;
+  line-height: 1;
+}
+.empty-title{
+  margin-top: 10px;
+  font-weight: 900;
+  font-size: 16px;
+}
+.empty-sub{
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.empty-actions{
+  margin-top: 12px;
+  display:flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Make existing panel titles a bit stronger */
+.panel-title h2{
+  font-size: 16px;
+}
+
+</style>
+</head>
+<body>
+  <div class="no-print" style="margin-bottom:14px;">
+    <button onclick="window.print()">طباعة</button>
+  </div>
+
+  <h2>بيانات صاحب العمل + بيانات العامل</h2>
+  <div class="muted">تم إنشاء الصفحة من نظام المتابعة (HTML).</div>
+
+  <div class="box">
+    <h3 style="margin:0 0 10px 0;">بيانات صاحب العمل</h3>
+    <table>
+      ${row('اسم صاحب العمل / اسم الملف', employer.employer_name || '—')}
+      ${row('رقم صاحب العمل / رقم الملف', employer.employer_civil_id || '—')}
+      ${row('رقم المدني للترخيص', lic?.license_civil_no || '—')}
+      ${row('اسم الترخيص', lic?.license_name || '—')}
+      ${row('الرقم الموحد', lic?.unified_no || '—')}
+      ${row('عنوان الترخيص', addr)}
+      ${row('تاريخ انتهاء الترخيص', lic?.license_expiry || '—')}
+    </table>
+  </div>
+
+  <div class="box">
+    <h3 style="margin:0 0 10px 0;">بيانات العامل</h3>
+    <table>
+      ${row('اسم العامل (عربي)', emp.worker_name_ar)}
+      ${row('اسم العامل (English)', emp.worker_name_en || '—')}
+      ${row('الرقم المدني', emp.worker_civil_id)}
+      ${row('الجنسية', emp.nationality || '—')}
+      ${row('النوع', emp.worker_type || '—')}
+      ${row('تاريخ الميلاد', emp.birth_date || '—')}
+      ${row('المهنة', emp.occupation || '—')}
+      ${row('رقم جواز السفر', emp.passport_no || '—')}
+      ${row('تاريخ نهاية الجواز', emp.passport_expiry || '—')}
+      ${row('تاريخ بداية إذن العمل', emp.work_permit_start || '—')}
+      ${row('تاريخ نهاية إذن العمل', emp.work_permit_end || '—')}
+      ${row('مدة إذن العمل', emp.work_permit_duration || '—')}
+      ${row('تاريخ انتهاء الإقامة/الرخصة', emp.residence_expiry || '—')}
+      ${row('الراتب (د.ك)', emp.salary_kd == null ? '—' : String(emp.salary_kd))}
+      ${row('نوع الراتب', emp.salary_type || '—')}
+      ${row('رقم الصادر', emp.issue_no || '—')}
+      ${row('ملاحظات', emp.notes || '')}
+    </table>
+  </div>
+
+  <div class="muted">المصدر: ${escapeHtml(emp.source_pdf || 'إدخال يدوي')}</div>
+</body>
+</html>
+    `.trim();
+  };
+
+  const printEmployeeCard = (id) => {
+    const emp = getEmployee(id);
+    if (!emp) return;
+    const html = buildEmployeePrintHTML(emp);
+    const w = window.open('', '_blank');
+    if (!w) {
+      alert('المتصفح منع فتح نافذة جديدة. اسمح بـ pop-ups ثم حاول مرة أخرى.');
+      return;
+    }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+  };
+
+  const printAllCards = () => {
+    const list = activeEmployees().slice().sort((a,b) => normalizeText(a.worker_name_ar).localeCompare(normalizeText(b.worker_name_ar)));
+    const parts = list.map(emp => {
+      const lic = getLicense(emp.license_civil_no);
+      const employer = state.employer || {};
+      const addr = lic ? `${lic.governorate || ''} ${lic.area ? ' - ' + lic.area : ''} ${lic.block ? ' - قطعة ' + lic.block : ''} ${lic.street ? ' - ' + lic.street : ''} ${lic.house ? ' - قسيمة ' + lic.house : ''}` : '—';
+      return `
+        <div style="page-break-after:always;">
+          <h2 style="margin:0 0 10px 0;">${escapeHtml(emp.worker_name_ar || '—')} <span style="font-size:12px;color:#555;">(${escapeHtml(emp.worker_civil_id || '')})</span></h2>
+          <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+            <tr><th colspan="2" style="text-align:right;background:#f7f7f7;border:1px solid #ddd;padding:8px;">بيانات صاحب العمل</th></tr>
+            <tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">اسم صاحب العمل</th><td style="border:1px solid #ddd;padding:8px;">${escapeHtml(employer.employer_name || '—')}</td></tr>
+            <tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">رقم صاحب العمل</th><td style="border:1px solid #ddd;padding:8px;">${escapeHtml(employer.employer_civil_id || '—')}</td></tr>
+            <tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">رقم الترخيص</th><td style="border:1px solid #ddd;padding:8px;">${escapeHtml(lic?.license_civil_no || '—')}</td></tr>
+            <tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">اسم الترخيص</th><td style="border:1px solid #ddd;padding:8px;">${escapeHtml(lic?.license_name || '—')}</td></tr>
+            <tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">العنوان</th><td style="border:1px solid #ddd;padding:8px;">${escapeHtml(addr)}</td></tr>
+            <tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">انتهاء الترخيص</th><td style="border:1px solid #ddd;padding:8px;">${escapeHtml(lic?.license_expiry || '—')}</td></tr>
+
+            <tr><th colspan="2" style="text-align:right;background:#f7f7f7;border:1px solid #ddd;padding:8px;">بيانات العامل</th></tr>
+            <tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">الجنسية</th><td style="border:1px solid #ddd;padding:8px;">${escapeHtml(emp.nationality || '—')}</td></tr>
+            <tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">رقم الجواز</th><td style="border:1px solid #ddd;padding:8px;">${escapeHtml(emp.passport_no || '—')}</td></tr>
+            <tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">انتهاء الجواز</th><td style="border:1px solid #ddd;padding:8px;">${escapeHtml(emp.passport_expiry || '—')}</td></tr>
+            <tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">بداية إذن العمل</th><td style="border:1px solid #ddd;padding:8px;">${escapeHtml(emp.work_permit_start || '—')}</td></tr>
+            <tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">نهاية إذن العمل</th><td style="border:1px solid #ddd;padding:8px;">${escapeHtml(emp.work_permit_end || '—')}</td></tr>
+            <tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">الراتب (د.ك)</th><td style="border:1px solid #ddd;padding:8px;">${emp.salary_kd == null ? '—' : escapeHtml(String(emp.salary_kd))}</td></tr>
+          </table>
+        </div>
+      `;
+    });
+
+    const html = `
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>طباعة بطاقات الموظفين</title>
+<style>
+  body{font-family: Arial, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif; margin: 20px;}
+  table{font-size:14px;}
+  @media print{ .no-print{display:none;} }
+
+/* =========================
+   V7 UX + Filters Improvements
+   - Sidebar navigation (desktop) + drawer (mobile)
+   - Compact header with "Add Employee" + "More" menu
+   - Mobile-first card view for employees/licences/alerts
+   - Table wrappers with clear horizontal scroll hint
+   - Better typography + empty states
+   ========================= */
+
+header { 
+  /* overwrite previous sticky header paddings; we now use header.top-header inside main-shell */
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+  position: static;
+}
+
+.app-shell{
+  display:flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.sidebar{
+  flex: 0 0 290px;
+  width: 290px;
+  max-width: 86vw;
+  background: rgba(15,23,32,.88);
+  border-left: 1px solid var(--border);
+  padding-top: calc(14px + env(safe-area-inset-top));
+  padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+  z-index: 30;
+}
+
+.side-head{
+  display:flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.side-title{
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: .2px;
+}
+
+.side-subtitle{
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.side-nav{
+  margin-top: 12px;
+  display:grid;
+  gap: 8px;
+}
+
+.side-nav button{
+  width: 100%;
+  text-align: right;
+  justify-content: flex-start;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.side-stats{
+  margin-top: 14px;
+  display:grid;
+  gap: 8px;
+}
+
+.main-shell{
+  flex: 1 1 auto;
+  min-width: 0;
+  display:flex;
+  flex-direction: column;
+}
+
+.top-header{
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  padding-top: calc(12px + env(safe-area-inset-top));
+  padding-bottom: 12px;
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+  border-bottom: 1px solid var(--border);
+  background: #0f1720;
+  display:flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.top-titles h1{
+  margin: 0;
+  font-size: 18px;
+  font-weight: 850;
+  letter-spacing: .2px;
+}
+.top-titles .subtitle{
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.top-actions{
+  display:flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.icon-btn{
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,.04);
+  color: var(--text);
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  cursor: pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size: 18px;
+}
+.icon-btn:active{ transform: translateY(0); }
+
+.dropdown{ position: relative; }
+.menu{
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  width: min(320px, 86vw);
+  background: rgba(18,31,43,.98);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.55);
+  padding: 8px;
+  display: grid;
+  gap: 8px;
+}
+.menu button, .menu .menu-item{
+  width: 100%;
+  justify-content: flex-start;
+  text-align: right;
+  border-radius: 12px;
+}
+.menu .menu-item{ 
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,.04);
+  padding: 10px 12px;
+  display:flex;
+  align-items:center;
+  gap: 10px;
+}
+.menu-sep{
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+.sidebar-backdrop{
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.55);
+  z-index: 29;
+}
+
+.mobile-only{ display:none; }
+.desktop-only{ display:block; }
+
+/* Tablet / Mobile */
+@media (max-width: 980px){
+  .top-actions{ flex-wrap: wrap; justify-content: flex-start; }
+}
+@media (max-width: 900px){
+  .mobile-only{ display:inline-flex; }
+  .desktop-only{ display:none; }
+
+  .sidebar{
+    position: fixed;
+    right: 0;
+    top: 0;
+    transform: translateX(105%);
+    transition: transform .22s ease;
+    height: 100vh;
+    z-index: 60;
+  }
+  .sidebar.open{ transform: translateX(0); }
+  .side-head{ margin-bottom: 8px; }
+  .top-titles .subtitle{ display:none; }
+}
+
+/* Content spacing */
+main{
+  padding-top: 14px;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+}
+
+/* Make wrap full width on touch devices to avoid "black bars" feeling */
+@media (hover: none) and (pointer: coarse){
+  .wrap{ max-width: 100%; }
+}
+
+/* Table wrapper w/ clear hint */
+.table-wrap{
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(0,0,0,.12);
+}
+.table-wrap table{
+  border: none;
+  border-radius: 0;
+  min-width: 980px;
+}
+.scroll-hint{
+  font-size: 12px;
+  color: var(--muted);
+  margin: 6px 2px 10px;
+}
+
+/* Employee cards (mobile) */
+.card-list{
+  display: grid;
+  gap: 12px;
+}
+.emp-card{
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border-radius: var(--radius);
+  padding: 12px;
+  box-shadow: var(--shadow);
+}
+.emp-head{
+  display:flex;
+  gap: 10px;
+  align-items:flex-start;
+  justify-content: space-between;
+}
+.emp-name{
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: .2px;
+}
+.emp-sub{
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.emp-en{
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  direction:ltr;
+  text-align:left;
+}
+.emp-meta{
+  margin-top: 10px;
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 10px;
+}
+@media (max-width: 520px){
+  .emp-meta{ grid-template-columns: 1fr; }
+}
+.meta-item{
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  background: rgba(0,0,0,.14);
+}
+.meta-item .k{ font-size: 11px; color: var(--muted); }
+.meta-item .v{ margin-top: 6px; font-weight: 800; font-size: 13px; }
+.meta-item .s{ margin-top: 4px; font-size: 11px; color: var(--muted); }
+
+.emp-exp{
+  margin-top: 10px;
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 10px;
+}
+@media (max-width: 520px){
+  .emp-exp{ grid-template-columns: 1fr; }
+}
+.exp-item{
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  background: rgba(0,0,0,.14);
+}
+.exp-item .k{ font-size: 11px; color: var(--muted); }
+.exp-item .v{ margin-top: 6px; font-weight: 800; font-size: 13px; }
+.exp-item .b{ margin-top: 8px; }
+
+.emp-actions{
+  margin-top: 10px;
+  display:flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Empty states */
+.empty{
+  border: 1px dashed rgba(255,255,255,.20);
+  border-radius: var(--radius);
+  padding: 18px;
+  background: rgba(0,0,0,.14);
+  text-align: center;
+}
+.empty-icon{
+  font-size: 32px;
+  line-height: 1;
+}
+.empty-title{
+  margin-top: 10px;
+  font-weight: 900;
+  font-size: 16px;
+}
+.empty-sub{
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.empty-actions{
+  margin-top: 12px;
+  display:flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Make existing panel titles a bit stronger */
+.panel-title h2{
+  font-size: 16px;
+}
+
+</style>
+</head>
+<body>
+  <div class="no-print" style="margin-bottom:14px;">
+    <button onclick="window.print()">طباعة</button>
+  </div>
+  ${parts.join('')}
+</body>
+</html>
+    `.trim();
+
+    const w = window.open('', '_blank');
+    if (!w) {
+      alert('المتصفح منع فتح نافذة جديدة. اسمح بـ pop-ups ثم حاول مرة أخرى.');
+      return;
+    }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+  };
+
+  // --- Reports ---
+  const setReportResult = (title, rows, columns) => {
+    lastReport = { title, rows, columns };
+    els.btnDownloadReportCSV.disabled = !rows?.length;
+    els.btnPrintReport.disabled = !rows?.length;
+
+    if (!rows || !rows.length) {
+      els.reportResultWrap.innerHTML = `<div class="help">لا توجد بيانات لعرضها.</div>`;
+      return;
+    }
+
+    const headerHtml = columns.map(c => `<th>${escapeHtml(c.label)}</th>`).join('');
+    const bodyHtml = rows.map(r => {
+      return `<tr>${columns.map(c => `<td>${escapeHtml(r[c.key] ?? '—')}</td>`).join('')}</tr>`;
+    }).join('');
+
+    els.reportResultWrap.innerHTML = `
+      <div class="card" style="margin-top: 10px;">
+        <h3>${escapeHtml(title)}</h3>
+        <div class="small">عدد الصفوف: ${rows.length}</div>
+        <div class="hr"></div>
+        <div style="overflow:auto;">
+          <table>
+            <thead><tr>${headerHtml}</tr></thead>
+            <tbody>${bodyHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  };
+
+  const reportEmployeesSalaries = () => {
+    const rows = activeEmployees()
+      .slice()
+      .sort((a,b) => normalizeText(a.worker_name_ar).localeCompare(normalizeText(b.worker_name_ar)))
+      .map(e => ({ 
+        worker_name_ar: e.worker_name_ar,
+        worker_civil_id: e.worker_civil_id,
+        nationality: e.nationality,
+        salary_kd: e.salary_kd,
+        salary_type: e.salary_type,
+        license_civil_no: e.license_civil_no,
+      }));
+
+    const cols = [
+      {key:'worker_name_ar', label:'الاسم'},
+      {key:'worker_civil_id', label:'الرقم المدني'},
+      {key:'nationality', label:'الجنسية'},
+      {key:'salary_kd', label:'الراتب (د.ك)'},
+      {key:'salary_type', label:'نوع الراتب'},
+      {key:'license_civil_no', label:'الترخيص'},
+    ];
+    setReportResult('الموظفين مع الرواتب', rows, cols);
+  };
+
+  const reportEmployeesFull = () => {
+    const rows = activeEmployees()
+      .slice()
+      .sort((a,b) => normalizeText(a.worker_name_ar).localeCompare(normalizeText(b.worker_name_ar)))
+      .map(e => {
+        const lic = getLicense(e.license_civil_no);
+        return {
+          worker_name_ar: e.worker_name_ar,
+          worker_name_en: e.worker_name_en || '',
+          worker_civil_id: e.worker_civil_id,
+          nationality: e.nationality,
+          passport_no: e.passport_no,
+          passport_expiry: e.passport_expiry,
+          work_permit_start: e.work_permit_start,
+          work_permit_end: e.work_permit_end,
+          residence_expiry: e.residence_expiry,
+          salary_kd: e.salary_kd,
+          license_civil_no: e.license_civil_no,
+          license_name: lic?.license_name || '',
+          license_expiry: lic?.license_expiry || '',
+          employer_name: state.employer?.employer_name || '',
+          employer_civil_id: state.employer?.employer_civil_id || '',
+        };
+      });
+
+    const cols = [
+      {key:'worker_name_ar', label:'اسم العامل'},
+      {key:'worker_name_en', label:'English'},
+      {key:'worker_civil_id', label:'الرقم المدني'},
+      {key:'nationality', label:'الجنسية'},
+      {key:'passport_no', label:'رقم الجواز'},
+      {key:'passport_expiry', label:'انتهاء الجواز'},
+      {key:'work_permit_start', label:'بداية إذن العمل'},
+      {key:'work_permit_end', label:'نهاية إذن العمل'},
+      {key:'residence_expiry', label:'انتهاء الإقامة/الرخصة'},
+      {key:'salary_kd', label:'الراتب (د.ك)'},
+      {key:'license_civil_no', label:'رقم الترخيص'},
+      {key:'license_name', label:'اسم الترخيص'},
+      {key:'license_expiry', label:'انتهاء الترخيص'},
+      {key:'employer_name', label:'صاحب العمل'},
+      {key:'employer_civil_id', label:'رقم صاحب العمل'},
+    ];
+    setReportResult('كل بيانات الموظفين (كامل)', rows, cols);
+  };
+
+  const runCustomReport = () => {
+    const type = els.customReportType.value;
+    const days = Number(els.customReportDays.value || 45);
+    const includeSalary = !!els.customIncludeSalary.checked;
+
+    const wpTh = days;
+    const ppTh = days;
+    const licTh = days;
+    const resTh = days;
+
+    const rows = [];
+    for (const e of activeEmployees()) {
+      const lic = getLicense(e.license_civil_no);
+      let date = null;
+      let left = null;
+      let kind = null;
+
+      if (type === 'work_permit') {
+        date = e.work_permit_end;
+        left = daysUntil(date);
+        kind = 'إذن العمل';
+        if (left === null || left > wpTh) continue;
+      } else if (type === 'passport') {
+        date = e.passport_expiry;
+        left = daysUntil(date);
+        kind = 'الجواز';
+        if (left === null || left > ppTh) continue;
+      } else if (type === 'residence') {
+        date = e.residence_expiry;
+        left = daysUntil(date);
+        kind = 'الإقامة/رخصة الموظف';
+        if (left === null || left > resTh) continue;
+      } else if (type === 'license') {
+        date = lic?.license_expiry;
+        left = daysUntil(date);
+        kind = 'الترخيص';
+        if (left === null || left > licTh) continue;
+      }
+
+      const row = {
+        kind,
+        worker_name_ar: e.worker_name_ar,
+        worker_civil_id: e.worker_civil_id,
+        date,
+        days_left: left,
+        license_civil_no: e.license_civil_no,
+        license_name: lic?.license_name || '',
+      };
+      if (includeSalary) {
+        row.salary_kd = e.salary_kd;
+        row.salary_type = e.salary_type || '';
+      }
+      rows.push(row);
+    }
+
+    rows.sort((a,b) => (a.days_left ?? 99999) - (b.days_left ?? 99999));
+
+    const cols = [
+      {key:'kind', label:'النوع'},
+      {key:'worker_name_ar', label:'الاسم'},
+      {key:'worker_civil_id', label:'الرقم المدني'},
+      {key:'date', label:'تاريخ الانتهاء'},
+      {key:'days_left', label:'الأيام المتبقية'},
+      {key:'license_civil_no', label:'رقم الترخيص'},
+      {key:'license_name', label:'اسم الترخيص'},
+    ];
+    if (includeSalary) {
+      cols.push({key:'salary_kd', label:'الراتب (د.ك)'});
+      cols.push({key:'salary_type', label:'نوع الراتب'});
+    }
+
+    const titleMap = {
+      work_permit: 'الموظفين اللي إذنهم ينتهي خلال',
+      passport: 'الموظفين اللي جوازهم ينتهي خلال',
+      residence: 'الموظفين اللي إقامتهم/رخصتهم تنتهي خلال',
+      license: 'التراخيص اللي تنتهي خلال',
+    };
+    setReportResult(`${titleMap[type]} ${days} يوم`, rows, cols);
+  };
+
+  const downloadLastReportCSV = () => {
+    if (!lastReport?.rows?.length) return;
+    const csv = toCSV(lastReport.rows, lastReport.columns);
+    downloadTextFile(`report_${new Date().toISOString().slice(0,10)}.csv`, csv, 'text/csv;charset=utf-8');
+  };
+
+  const printLastReport = () => {
+    if (!lastReport?.rows?.length) return;
+    const cols = lastReport.columns;
+    const header = cols.map(c => `<th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;">${escapeHtml(c.label)}</th>`).join('');
+    const body = lastReport.rows.map(r => `<tr>${cols.map(c => `<td style="border:1px solid #ddd;padding:8px;">${escapeHtml(r[c.key] ?? '—')}</td>`).join('')}</tr>`).join('');
+    const html = `
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<title>${escapeHtml(lastReport.title)}</title>
+<style>
+  body{font-family: Arial, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif; margin: 18px;}
+  table{width:100%; border-collapse:collapse; font-size: 13px;}
+  @media print{ .no-print{display:none;} }
+
+/* =========================
+   V7 UX + Filters Improvements
+   - Sidebar navigation (desktop) + drawer (mobile)
+   - Compact header with "Add Employee" + "More" menu
+   - Mobile-first card view for employees/licences/alerts
+   - Table wrappers with clear horizontal scroll hint
+   - Better typography + empty states
+   ========================= */
+
+header { 
+  /* overwrite previous sticky header paddings; we now use header.top-header inside main-shell */
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+  position: static;
+}
+
+.app-shell{
+  display:flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.sidebar{
+  flex: 0 0 290px;
+  width: 290px;
+  max-width: 86vw;
+  background: rgba(15,23,32,.88);
+  border-left: 1px solid var(--border);
+  padding-top: calc(14px + env(safe-area-inset-top));
+  padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+  z-index: 30;
+}
+
+.side-head{
+  display:flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.side-title{
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: .2px;
+}
+
+.side-subtitle{
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.side-nav{
+  margin-top: 12px;
+  display:grid;
+  gap: 8px;
+}
+
+.side-nav button{
+  width: 100%;
+  text-align: right;
+  justify-content: flex-start;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.side-stats{
+  margin-top: 14px;
+  display:grid;
+  gap: 8px;
+}
+
+.main-shell{
+  flex: 1 1 auto;
+  min-width: 0;
+  display:flex;
+  flex-direction: column;
+}
+
+.top-header{
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  padding-top: calc(12px + env(safe-area-inset-top));
+  padding-bottom: 12px;
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+  border-bottom: 1px solid var(--border);
+  background: #0f1720;
+  display:flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.top-titles h1{
+  margin: 0;
+  font-size: 18px;
+  font-weight: 850;
+  letter-spacing: .2px;
+}
+.top-titles .subtitle{
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.top-actions{
+  display:flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.icon-btn{
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,.04);
+  color: var(--text);
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  cursor: pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size: 18px;
+}
+.icon-btn:active{ transform: translateY(0); }
+
+.dropdown{ position: relative; }
+.menu{
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  width: min(320px, 86vw);
+  background: rgba(18,31,43,.98);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.55);
+  padding: 8px;
+  display: grid;
+  gap: 8px;
+}
+.menu button, .menu .menu-item{
+  width: 100%;
+  justify-content: flex-start;
+  text-align: right;
+  border-radius: 12px;
+}
+.menu .menu-item{ 
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,.04);
+  padding: 10px 12px;
+  display:flex;
+  align-items:center;
+  gap: 10px;
+}
+.menu-sep{
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+.sidebar-backdrop{
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.55);
+  z-index: 29;
+}
+
+.mobile-only{ display:none; }
+.desktop-only{ display:block; }
+
+/* Tablet / Mobile */
+@media (max-width: 980px){
+  .top-actions{ flex-wrap: wrap; justify-content: flex-start; }
+}
+@media (max-width: 900px){
+  .mobile-only{ display:inline-flex; }
+  .desktop-only{ display:none; }
+
+  .sidebar{
+    position: fixed;
+    right: 0;
+    top: 0;
+    transform: translateX(105%);
+    transition: transform .22s ease;
+    height: 100vh;
+    z-index: 60;
+  }
+  .sidebar.open{ transform: translateX(0); }
+  .side-head{ margin-bottom: 8px; }
+  .top-titles .subtitle{ display:none; }
+}
+
+/* Content spacing */
+main{
+  padding-top: 14px;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  padding-right: calc(14px + env(safe-area-inset-right));
+  padding-left: calc(14px + env(safe-area-inset-left));
+}
+
+/* Make wrap full width on touch devices to avoid "black bars" feeling */
+@media (hover: none) and (pointer: coarse){
+  .wrap{ max-width: 100%; }
+}
+
+/* Table wrapper w/ clear hint */
+.table-wrap{
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(0,0,0,.12);
+}
+.table-wrap table{
+  border: none;
+  border-radius: 0;
+  min-width: 980px;
+}
+.scroll-hint{
+  font-size: 12px;
+  color: var(--muted);
+  margin: 6px 2px 10px;
+}
+
+/* Employee cards (mobile) */
+.card-list{
+  display: grid;
+  gap: 12px;
+}
+.emp-card{
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border-radius: var(--radius);
+  padding: 12px;
+  box-shadow: var(--shadow);
+}
+.emp-head{
+  display:flex;
+  gap: 10px;
+  align-items:flex-start;
+  justify-content: space-between;
+}
+.emp-name{
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: .2px;
+}
+.emp-sub{
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.emp-en{
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  direction:ltr;
+  text-align:left;
+}
+.emp-meta{
+  margin-top: 10px;
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 10px;
+}
+@media (max-width: 520px){
+  .emp-meta{ grid-template-columns: 1fr; }
+}
+.meta-item{
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  background: rgba(0,0,0,.14);
+}
+.meta-item .k{ font-size: 11px; color: var(--muted); }
+.meta-item .v{ margin-top: 6px; font-weight: 800; font-size: 13px; }
+.meta-item .s{ margin-top: 4px; font-size: 11px; color: var(--muted); }
+
+.emp-exp{
+  margin-top: 10px;
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 10px;
+}
+@media (max-width: 520px){
+  .emp-exp{ grid-template-columns: 1fr; }
+}
+.exp-item{
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  background: rgba(0,0,0,.14);
+}
+.exp-item .k{ font-size: 11px; color: var(--muted); }
+.exp-item .v{ margin-top: 6px; font-weight: 800; font-size: 13px; }
+.exp-item .b{ margin-top: 8px; }
+
+.emp-actions{
+  margin-top: 10px;
+  display:flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Empty states */
+.empty{
+  border: 1px dashed rgba(255,255,255,.20);
+  border-radius: var(--radius);
+  padding: 18px;
+  background: rgba(0,0,0,.14);
+  text-align: center;
+}
+.empty-icon{
+  font-size: 32px;
+  line-height: 1;
+}
+.empty-title{
+  margin-top: 10px;
+  font-weight: 900;
+  font-size: 16px;
+}
+.empty-sub{
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.empty-actions{
+  margin-top: 12px;
+  display:flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Make existing panel titles a bit stronger */
+.panel-title h2{
+  font-size: 16px;
+}
+
+</style>
+</head>
+<body>
+  <div class="no-print" style="margin-bottom:14px;">
+    <button onclick="window.print()">طباعة</button>
+  </div>
+  <h2 style="margin:0 0 10px 0;">${escapeHtml(lastReport.title)}</h2>
+  <div style="color:#555;font-size:12px;margin-bottom:10px;">عدد الصفوف: ${lastReport.rows.length}</div>
+  <table>
+    <thead><tr>${header}</tr></thead>
+    <tbody>${body}</tbody>
+  </table>
+</body>
+</html>
+    `.trim();
+
+    const w = window.open('', '_blank');
+    if (!w) {
+      alert('المتصفح منع فتح نافذة جديدة. اسمح بـ pop-ups ثم حاول مرة أخرى.');
+      return;
+    }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+  };
+
+  // --- Notifications (optional) ---
+  let notifTimer = null;
+  const maybeNotify = () => {
+    if (!('Notification' in window)) return;
+    if (Notification.permission !== 'granted') return;
+
+    const alerts = computeAlerts(null, 'all').slice(0, 6);
+    if (!alerts.length) return;
+
+    const lines = alerts.map(a => `${a.kind}: ${a.worker_name_ar} (${a.days_left} يوم)`).join('\n');
+    new Notification('تنبيهات انتهاء قريبة', {
+      body: lines,
+    });
+  };
+
+  const enableNotifications = async () => {
+    if (!('Notification' in window)) {
+      alert('المتصفح لا يدعم الإشعارات.');
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      alert('تم تفعيل الإشعارات. ستظهر إشعارات عند فتح الصفحة.');
+      maybeNotify();
+      if (notifTimer) clearInterval(notifTimer);
+      notifTimer = setInterval(maybeNotify, 30 * 60 * 1000); // كل 30 دقيقة والصفحة مفتوحة
+    } else {
+      alert('لم يتم منح صلاحية الإشعارات.');
+    }
+  };
+
+  // --- Export / Import ---
+  const exportJSON = () => {
+    const payload = JSON.stringify(state, null, 2);
+    downloadTextFile(`employee_tracker_backup_${new Date().toISOString().slice(0,10)}.json`, payload, 'application/json;charset=utf-8');
+  };
+
+  const exportEmployeesCSV = () => {
+    const rows = state.employees.map(e => {
+      const lic = getLicense(e.license_civil_no);
+      return {
+        active: e.active ? 'نعم' : 'لا',
+        worker_name_ar: e.worker_name_ar,
+        worker_name_en: e.worker_name_en || '',
+        worker_civil_id: e.worker_civil_id,
+        nationality: e.nationality || '',
+        passport_no: e.passport_no || '',
+        passport_expiry: e.passport_expiry || '',
+        work_permit_start: e.work_permit_start || '',
+        work_permit_end: e.work_permit_end || '',
+        residence_expiry: e.residence_expiry || '',
+        salary_kd: e.salary_kd ?? '',
+        salary_type: e.salary_type || '',
+        license_civil_no: e.license_civil_no || '',
+        license_name: lic?.license_name || '',
+        license_expiry: lic?.license_expiry || '',
+        source_pdf: e.source_pdf || '',
+      };
+    });
+    const cols = [
+      {key:'active', label:'نشط'},
+      {key:'worker_name_ar', label:'اسم العامل'},
+      {key:'worker_name_en', label:'English'},
+      {key:'worker_civil_id', label:'الرقم المدني'},
+      {key:'nationality', label:'الجنسية'},
+      {key:'passport_no', label:'رقم الجواز'},
+      {key:'passport_expiry', label:'انتهاء الجواز'},
+      {key:'work_permit_start', label:'بداية إذن العمل'},
+      {key:'work_permit_end', label:'نهاية إذن العمل'},
+      {key:'residence_expiry', label:'انتهاء الإقامة/الرخصة'},
+      {key:'salary_kd', label:'الراتب'},
+      {key:'salary_type', label:'نوع الراتب'},
+      {key:'license_civil_no', label:'رقم الترخيص'},
+      {key:'license_name', label:'اسم الترخيص'},
+      {key:'license_expiry', label:'انتهاء الترخيص'},
+      {key:'source_pdf', label:'ملف المصدر'},
+    ];
+    downloadTextFile(`employees_${new Date().toISOString().slice(0,10)}.csv`, toCSV(rows, cols), 'text/csv;charset=utf-8');
+  };
+
+  const exportLicensesCSV = () => {
+    const rows = state.licenses.map(l => ({...l}));
+    const cols = [
+      {key:'license_civil_no', label:'رقم الترخيص'},
+      {key:'license_name', label:'اسم الترخيص'},
+      {key:'unified_no', label:'الرقم الموحد'},
+      {key:'governorate', label:'المحافظة'},
+      {key:'area', label:'المنطقة'},
+      {key:'block', label:'القطعة'},
+      {key:'street', label:'الشارع'},
+      {key:'house', label:'القسيمة'},
+      {key:'license_expiry', label:'انتهاء الترخيص'},
+      {key:'notes', label:'ملاحظات'},
+    ];
+    downloadTextFile(`licenses_${new Date().toISOString().slice(0,10)}.csv`, toCSV(rows, cols), 'text/csv;charset=utf-8');
+  };
+
+  const exportAlertsCSV = () => {
+    const type = els.alertType.value;
+    const days = Number(els.alertDays.value || 45);
+    const rows = computeAlerts(days, type);
+    const cols = [
+      {key:'kind', label:'النوع'},
+      {key:'worker_name_ar', label:'الاسم'},
+      {key:'worker_civil_id', label:'الرقم المدني'},
+      {key:'date', label:'تاريخ الانتهاء'},
+      {key:'days_left', label:'الأيام المتبقية'},
+      {key:'license_civil_no', label:'الترخيص'},
+      {key:'license_name', label:'اسم الترخيص'},
+      {key:'salary_kd', label:'الراتب'},
+    ];
+    downloadTextFile(`alerts_${new Date().toISOString().slice(0,10)}.csv`, toCSV(rows, cols), 'text/csv;charset=utf-8');
+  };
+
+  const importJSON = async (file) => {
+    const text = await file.text();
+    try {
+      const obj = JSON.parse(text);
+      if (!obj || typeof obj !== 'object') throw new Error('Invalid JSON');
+      if (!Array.isArray(obj.employees) || !Array.isArray(obj.licenses)) throw new Error('Missing employees/licenses');
+      state = obj;
+      saveState();
+      renderAll();
+      alert('تم استيراد البيانات بنجاح.');
+    } catch (e) {
+      console.error(e);
+      alert('فشل الاستيراد: تأكد أن الملف JSON صحيح.');
+    }
+  };
+
+  // --- Events ---
+
+  // --- UI (V6) ---
+  // Dropdown "⋯ المزيد"
+  const moreBtn = $('#btnMore');
+  const moreMenu = $('#moreMenu');
+
+  const closeMoreMenu = () => {
+    if (!moreMenu || !moreBtn) return;
+    moreMenu.hidden = true;
+    moreBtn.setAttribute('aria-expanded', 'false');
+  };
+
+  const toggleMoreMenu = () => {
+    if (!moreMenu || !moreBtn) return;
+    const willOpen = moreMenu.hidden;
+    closeMoreMenu();
+    if (willOpen) {
+      moreMenu.hidden = false;
+      moreBtn.setAttribute('aria-expanded', 'true');
+    }
+  };
+
+  if (moreBtn && moreMenu) {
+    moreBtn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      toggleMoreMenu();
+    });
+
+    // Close when clicking anywhere else
+    document.addEventListener('click', (ev) => {
+      if (moreMenu.hidden) return;
+      const t = ev.target;
+      if (t === moreBtn || moreMenu.contains(t)) return;
+      closeMoreMenu();
+    });
+
+    // Close on Escape
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' || ev.key === 'Esc') closeMoreMenu();
+    });
+
+    // Close after clicking a button inside the menu (except the file input)
+    moreMenu.addEventListener('click', (ev) => {
+      const t = ev.target;
+      if (t && t.tagName === 'BUTTON') closeMoreMenu();
+    });
+  }
+
+  // Sidebar drawer (mobile)
+  const sidebar = $('#sidebar');
+  const sidebarBackdrop = $('#sidebarBackdrop');
+  const btnOpenSidebar = $('#btnOpenSidebar');
+  const btnCloseSidebar = $('#btnCloseSidebar');
+
+  const openSidebar = () => {
+    if (!sidebar) return;
+    sidebar.classList.add('open');
+    if (sidebarBackdrop) sidebarBackdrop.hidden = false;
+    document.body.classList.add('sidebar-open');
+  };
+
+  const closeSidebar = () => {
+    if (!sidebar) return;
+    sidebar.classList.remove('open');
+    if (sidebarBackdrop) sidebarBackdrop.hidden = true;
+    document.body.classList.remove('sidebar-open');
+  };
+
+  if (btnOpenSidebar) btnOpenSidebar.addEventListener('click', (ev) => { ev.preventDefault(); openSidebar(); });
+  if (btnCloseSidebar) btnCloseSidebar.addEventListener('click', (ev) => { ev.preventDefault(); closeSidebar(); });
+  if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeSidebar);
+
+  window.addEventListener('resize', () => {
+    // On desktop, ensure drawer closes
+    if (window.innerWidth > 900) closeSidebar();
+  });
+
+
+  // Tabs
+  els.navButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      els.navButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.getAttribute('data-tab');
+
+      if (tab === 'all') {
+        // Show everything "حاجة ورا حاجة" في صفحة واحدة
+        Object.entries(els.tabs).forEach(([k, el]) => el.hidden = false);
+        renderAll();
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch(e) { window.scrollTo(0,0); }
+      } else {
+        Object.entries(els.tabs).forEach(([k, el]) => el.hidden = (k !== tab));
+        // re-render something if needed
+        if (tab === 'dashboard') { renderHeaderStats(); renderSoonList(); }
+        if (tab === 'employees') renderEmployeesTable(false);
+        if (tab === 'licenses') renderLicensesTable();
+        if (tab === 'alerts') renderAlertsTable(Number(els.alertDays.value||45), els.alertType.value);
+        if (tab === 'settings') renderSettingsForm();
+      }
+      // UX: close drawers/menus after navigation (especially on mobile)
+      closeMoreMenu();
+      if (window.innerWidth <= 900) closeSidebar();
+    });
+  });
+
+  // Header actions
+  $('#btnAddEmployee').addEventListener('click', () => openEmployeeDialog(null));
+  $('#btnAddLicense').addEventListener('click', () => openLicenseDialog(null));
+  $('#btnExportJSON').addEventListener('click', exportJSON);
+  $('#btnExportCSV').addEventListener('click', exportEmployeesCSV);
+  $('#btnExportLicensesCSV').addEventListener('click', exportLicensesCSV);
+  $('#btnExportAlertsCSV').addEventListener('click', exportAlertsCSV);
+
+  // Preset سريع (داخل صفحة الموظفين): فلتر إذن العمل خلال 45 يوم
+  const applyWorkPermit45Preset = () => {
+    if (els.empExpireType) els.empExpireType.value = 'work_permit';
+    if (els.empExpireDays) els.empExpireDays.value = 45;
+    updateEmployeesFilterUI();
+    saveStateDebounced();
+    renderEmployeesTable(false);
+  };
+
+  const btnPresetWP45 = $('#btnPresetWP45');
+  if (btnPresetWP45) btnPresetWP45.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    applyWorkPermit45Preset();
+  });
+
+  const btnQuickPresetWP45 = $('#btnQuickPresetWP45');
+  if (btnQuickPresetWP45) btnQuickPresetWP45.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    applyWorkPermit45Preset();
+    try { document.getElementById('tab-employees').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e) {}
+  });
+
+  const btnQuickPrintCards = $('#btnQuickPrintCards');
+  if (btnQuickPrintCards) btnQuickPrintCards.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    printAllCards();
+  });
+
+
+  $('#btnReset').addEventListener('click', () => {
+    confirmAction('إرجاع بيانات البداية', 'سيتم استبدال بياناتك الحالية ببيانات البداية (يمكنك أخذ نسخة JSON أولاً). هل تريد المتابعة؟', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      resetToInitial();
+    });
+  });
+
+  $('#importJSON').addEventListener('change', (ev) => {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    importJSON(file);
+    ev.target.value = '';
+  });
+
+  // Dashboard buttons
+  $('#btnRefreshDashboard').addEventListener('click', () => {
+    renderHeaderStats();
+    renderSoonList();
+  });
+  $('#btnEnableNotifications').addEventListener('click', enableNotifications);
+
+  // Employees search & toggles
+  els.employeeSearch.addEventListener('input', () => renderEmployeesTable(false));
+  if (els.btnClearEmployeeSearch) {
+    els.btnClearEmployeeSearch.addEventListener('click', () => {
+      els.employeeSearch.value = '';
+      renderEmployeesTable(false);
+      try { els.employeeSearch.focus(); } catch (e) {}
+    });
+  }
+
+  const applyEmpFilterNow = () => {
+    // حفظ تفضيلات الفلتر
+    if (els.empExpireType) state.settings.employeeFilterType = (els.empExpireType.value || 'none');
+    if (els.empExpireDays) {
+      const v = Number(els.empExpireDays.value || 45);
+      state.settings.employeeFilterDays = Math.max(1, Number.isFinite(v) ? v : 45);
+    }
+    saveStateDebounced();
+    renderEmployeesTable(false);
+  };
+
+  if (els.empExpireType) {
+    els.empExpireType.addEventListener('change', () => {
+      updateEmployeesFilterUI();
+      applyEmpFilterNow();
+    });
+  }
+  if (els.empExpireDays) {
+    els.empExpireDays.addEventListener('change', () => applyEmpFilterNow());
+    els.empExpireDays.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        applyEmpFilterNow();
+      }
+    });
+  }
+  if (els.btnApplyEmpFilter) els.btnApplyEmpFilter.addEventListener('click', applyEmpFilterNow);
+  if (els.btnClearEmpFilter) {
+    els.btnClearEmpFilter.addEventListener('click', () => {
+      if (els.empExpireType) els.empExpireType.value = 'none';
+      updateEmployeesFilterUI();
+      state.settings.employeeFilterType = 'none';
+      saveStateDebounced();
+      renderEmployeesTable(false);
+    });
+  }
+
+  els.toggleShowInactive.addEventListener('change', () => {
+    state.settings.showInactive = els.toggleShowInactive.checked;
+    saveStateDebounced();
+    renderEmployeesTable(false);
+  });
+  els.btnSortBySoon.addEventListener('click', () => renderEmployeesTable(true));
+
+  // Alerts
+  $('#btnGenerateAlerts').addEventListener('click', () => {
+    const type = els.alertType.value;
+    const days = Number(els.alertDays.value || 45);
+    renderAlertsTable(days, type);
+  });
+
+  // Reports
+  $('#btnReportSalaries').addEventListener('click', reportEmployeesSalaries);
+  $('#btnQuickWP45').addEventListener('click', () => {
+    els.customReportType.value = 'work_permit';
+    els.customReportDays.value = 45;
+    els.customIncludeSalary.checked = true;
+    runCustomReport();
+
+    // انتقل إلى تبويب التقارير
+    els.navButtons.forEach(b => b.classList.remove('active'));
+    const btn = document.querySelector('nav button[data-tab="reports"]');
+    if (btn) btn.classList.add('active');
+    Object.entries(els.tabs).forEach(([k, el]) => el.hidden = (k !== 'reports'));
+  });
+  $('#btnReportFull').addEventListener('click', reportEmployeesFull);
+  $('#btnRunCustomReport').addEventListener('click', runCustomReport);
+  els.btnDownloadReportCSV.addEventListener('click', downloadLastReportCSV);
+  els.btnPrintReport.addEventListener('click', printLastReport);
+  $('#btnPrintFullCards').addEventListener('click', printAllCards);
+
+  // Settings
+  $('#btnSaveSettings').addEventListener('click', () => {
+    const wp = Number(els.setAlertWP.value || 45);
+    const pp = Number(els.setAlertPP.value || 45);
+    const lic = Number(els.setAlertLic.value || 45);
+    const res = Number(els.setAlertRes.value || 45);
+
+    // بيانات صاحب العمل
+    state.employer = state.employer || {};
+    if (els.setEmployerName) state.employer.employer_name = (els.setEmployerName.value || '').trim();
+    if (els.setEmployerCivilId) state.employer.employer_civil_id = (els.setEmployerCivilId.value || '').trim();
+
+    state.settings.alertDaysWorkPermit = Math.max(1, wp);
+    state.settings.alertDaysPassport = Math.max(1, pp);
+    state.settings.alertDaysLicense = Math.max(1, lic);
+    state.settings.alertDaysResidence = Math.max(1, res);
+
+    saveStateDebounced();
+    renderAll();
+    alert('تم حفظ الإعدادات.');
+  });
+
+  // Employee dialog events
+  employeeForm.close.addEventListener('click', closeEmployeeDialog);
+  employeeForm.cancel.addEventListener('click', closeEmployeeDialog);
+
+  employeeForm.license_id.addEventListener('change', () => {
+    updateLicensePreview(employeeForm.license_id.value);
+  });
+
+  employeeForm.save.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    const ok = upsertEmployeeFromForm();
+    if (ok) closeEmployeeDialog();
+  });
+
+  employeeForm.del.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    if (!editingEmployeeId) return;
+    confirmAction('حذف موظف', 'هل تريد حذف هذا الموظف؟ (يمكن استرجاعه لاحقًا)', () => {
+      setEmployeeActive(editingEmployeeId, false);
+      closeEmployeeDialog();
+    });
+  });
+
+  // License dialog events
+  licenseForm.close.addEventListener('click', closeLicenseDialog);
+  licenseForm.cancel.addEventListener('click', closeLicenseDialog);
+  licenseForm.save.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    upsertLicenseFromForm();
+  });
+
+  // --- Init ---
+  state = loadState();
+
+  // Ensure some defaults exist
+  state.settings.alertDaysResidence ??= 45;
+  els.toggleShowInactive.checked = !!state.settings.showInactive;
+
+  // Show today's date & render
+  setSaveStatus('تم التحميل', true);
+  renderAll();
+
+  // Save at start to ensure key exists
+  saveStateDebounced();
+
+  // Auto-notify on load if already granted
+  setTimeout(maybeNotify, 1000);
+
+})();
+</script>
+
+</body>
+</html>
